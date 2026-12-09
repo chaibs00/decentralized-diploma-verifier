@@ -110,21 +110,51 @@ Verification works in **two ways**:
 
 ## 📁 Project structure
 
-```
+```bash
 ssi-diploma-verification/
-├── contracts/          # P1: Hardhat project (Solidity contracts, tests, deploy scripts)
-│   ├── contracts/
-│   ├── test/
-│   ├── scripts/
-│   └── deployments/    # ABI + deployed addresses (shared with backend & frontend)
-├── backend/            # P2: FastAPI (VC issuing, signing, anchoring, revocation)
+├── blockchain/                  # P1 — Smart contracts (Hardhat)
+│   ├── contracts/               # Solidity contracts
+│   │   ├── IssuerRegistry.sol
+│   │   ├── DiplomaRegistry.sol
+│   │   └── Lock.sol
+│   ├── deployments/             # ABI + deployed addresses
+│   │   ├── abi/
+│   │   ├── localhost.json
+│   │   └── sepolia.json
+│   ├── ignition/
+│   ├── scripts/                 # deploy.js
+│   ├── test/                    # unit tests
+│   ├── hardhat.config.js
+│   └── package.json
+│
+├── backend/                     # P2 — University backend (FastAPI)
 │   ├── app/
-│   └── tests/
-├── frontend/           # P3: React + Vite (admin, wallet, verification)
-│   └── src/
-├── docs/               # Report, diagrams, VC schema, API docs
+│   │   ├── main.py
+│   │   ├── config.py
+│   │   ├── db.py
+│   │   ├── models/              # Pydantic models
+│   │   ├── services/            # blockchain.py, vc.py
+│   │   └── routes/              # API endpoints
+│   ├── tests/
+│   ├── Dockerfile
+│   ├── requirements.txt
+│   └── .env.example
+│
+├── frontend/                    # P3 — React + Vite (planned)
+│
+├── docs/                        # Work plan, report, diagrams, API docs
+│
+├── docker-compose.yml           # Runs backend, MongoDB and Hardhat (planned)
+├── .gitignore
 └── README.md
 ```
+
+| Folder | Owner | Content |
+|---|---|---|
+| `blockchain/` | P1 | Smart contracts, tests and deployment (Solidity, Hardhat) |
+| `backend/` | P2 | University server: issues, signs, anchors and revokes diplomas (FastAPI, Web3.py, MongoDB) |
+| `frontend/` | P3 | Admin page, graduate wallet and employer verification page (React) |
+| `docs/` | All | Work plan, report, diagrams and API documentation |
 
 ---
 
