@@ -709,7 +709,31 @@ File	What it does
 2.5	app/main.py	Plugs in the routers and CORS
 
 
+## How to run (local)
 
+```bash
+cd backend
+cp .env.example .env      # then fill in API_KEY
+pip install -r requirements.txt
+uvicorn app.main:app --reload
+```
 
+- API docs: http://localhost:8000/docs
+- Admin endpoints: click **Authorize** and enter the `API_KEY` from `.env`
+- Phase 4: the API returns **mock data**, which resets on every restart
 
+<br>
+
+## How to run (docker)
+
+- Run from project root !!!
+
+```bash
+
+# Build the image 
+docker build -t diploma-backend ./backend
+
+# Run container
+docker run --rm --name diploma-api -p 8000:8000 --env-file backend/.env diploma-backend
+```
 
