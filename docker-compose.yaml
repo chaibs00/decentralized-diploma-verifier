@@ -1,0 +1,23 @@
+# Runs the whole project with one command.
+#
+# Services:
+#   mongo → MongoDB database (port 27017)
+#
+# Run (from the project root):
+#   docker compose up -d      start in the background
+#   docker compose ps         see what's running
+#   docker compose down       stop (data is kept)
+#   docker compose down -v    stop and delete all data
+
+services:
+  mongo:
+    image: mongo:8
+    container_name: diploma-mongo
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo-data:/data/db
+
+volumes:
+  mongo-data:
+

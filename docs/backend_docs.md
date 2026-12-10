@@ -737,3 +737,24 @@ docker build -t diploma-backend ./backend
 docker run --rm --name diploma-api -p 8000:8000 --env-file backend/.env diploma-backend
 ```
 
+
+<br>
+
+
+# Global docker-compose.yaml 
+
+In the end it will have 3 services, plus 1 later from P3:
+
+Service	Added in	What it runs
+mongo	Step 5.2 (now)	The database
+hardhat	Step 5.3	Your friend's local blockchain
+backend	Step 5.4	Your FastAPI app (from your Dockerfile)
+frontend	Later, by P3	The React app
+
+```bash
+docker compose up -d
+docker compose ps
+docker exec -it diploma-mongo mongosh
+docker compose down -v
+```
+
