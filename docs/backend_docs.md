@@ -645,26 +645,71 @@ Security answers two questions:
 <br>
 
 
+## Data models 
 
+- Data models: define the shapes of the data in Python (Pydantic)
+- Which models do we need?
+
+| Model             | What it is                        | Used by                         |
+| ----------------- | --------------------------------- | ------------------------------- |
+| `DiplomaCreate`   | What the admin sends              | `POST /credentials` (input)     |
+| `DiplomaResponse` | The full answer after issuing     | `POST /credentials` (output)    |
+| `DiplomaSummary`  | One line of the admin list        | `GET /credentials`              |
+| `DiplomaDownload` | The signed diploma for the wallet | `GET /credentials/{id}`         |
+| `RevokeResponse`  | The answer after revoking         | `POST /credentials/{id}/revoke` |
+| `VerifyRequest`   | The JWT to check                  | `POST /verify` (input)          |
+| `VerifyResponse`  | The result of the 4 checks        | `POST /verify` (output)         |
+
+```bash
+app/models/
+├── __init__.py
+├── diploma.py     ← diploma models
+└── verify.py      ← verify models
+```
+
+Value	Where it comes from
+Diploma data (name, degree...)	The admin's request (the form)
+ID, JWT, hash, tx hash, dates	Produced by the backend, then stored in MongoDB
+Fake data for now	A mock file we'll write in step 2 (the routes)
+Keys, URLs, settings	.env
 
 
 <br>
 
-## Environment variables
+## ENV secrets :
 
-*(to do)*
+UNIVERSITY_PRIVATE_KEY stays empty until the University identity phase.
+RPC_URL and MONGO_URL use localhost for now. In the Docker Compose phase they'll change to hardhat and mongo.
 
-## How to run
+```bash
+# Blockchain
+NETWORK=
+RPC_URL=
+UNIVERSITY_PRIVATE_KEY=
 
-*(to do)*
+# Database
+MONGO_URL=
+MONGO_DB=
 
-## API endpoints
+# API
+API_KEY=
+FRONTEND_ORIGIN=
+```
 
-| Method | Endpoint | Role | Status |
-|---|---|---|---|
-| POST | `/credentials` | Issue a diploma (validate, sign, anchor, save) | ⏳ |
-| GET | `/credentials` | List issued diplomas | ⏳ |
-| GET | `/credentials/{id}` | Get one signed diploma | ⏳ |
-| POST | `/credentials/{id}/revoke` | Revoke a diploma (database + on-chain) | ⏳ |
-| POST | `/verify` | Verify a diploma (optional) | ⏳ |
+<br>
+
+## Routes :
+
+
+File	What it does
+2.1	app/mock_data.py	A fake in-memory "database" with Sara's diploma
+2.2	app/security.py	Checks the X-API-Key header for admin routes
+2.3	app/routes/credentials.py	The 4 /credentials routes
+2.4	app/routes/verify.py	The /verify route
+2.5	app/main.py	Plugs in the routers and CORS
+
+
+
+
+
 
