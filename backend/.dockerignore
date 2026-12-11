@@ -1,0 +1,12 @@
+# Files never copied into the Docker image
+
+# Secrets: passed at runtime with --env-file or env_file
+.env
+
+# Python cache
+__pycache__/
+*.pyc
+.pytest_cache/
+
+# Local environments
+venv/
