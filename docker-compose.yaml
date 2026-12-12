@@ -1,7 +1,9 @@
 # Runs the whole project with one command.
 #
 # Services:
-#   mongo → MongoDB database (port 27017), with a root user
+#   mongo   → MongoDB database (port 27017), with a root user
+#   hardhat → local Ethereum blockchain (port 8545)
+#   backend → university backend, FastAPI (port 8000)
 #
 # Reads the .env file next to this one (copy .env.example).
 #
