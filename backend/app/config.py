@@ -30,6 +30,8 @@ class Settings:
         "DEPLOYMENTS_DIR", str(BASE_DIR.parent / "blockchain" / "deployments")
     )
 
+    API_KEY: str = os.getenv("API_KEY")
+
 
     
 

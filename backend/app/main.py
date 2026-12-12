@@ -17,6 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import db
 from app.config import settings
 from app.routes import blockchain, credentials, verify
+from app.errors import register_exception_handlers
 
 
 @asynccontextmanager
@@ -37,6 +38,8 @@ app = FastAPI(
     description="Issues, signs, anchors and revokes diplomas (W3C VC + Ethereum).",
     lifespan=lifespan,
 )
+
+register_exception_handlers(app)
 
 # Allow the React frontend to call the API from the browser
 # app.add_middleware(
