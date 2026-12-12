@@ -5,7 +5,7 @@ Loads the contracts' ABI and addresses from DEPLOYMENTS_DIR
 (written by blockchain/scripts/deploy.js), connects to the node at
 RPC_URL, and exposes Python functions that call the contracts:
 - reads (free): is_trusted_issuer, get_issuer_name, verify_diploma
-- transactions (signed with the university's key, cost gas): anchor_diploma
+- - transactions (signed with the university's key, cost gas): anchor_diploma, revoke_diploma
 """
 
 import json
@@ -191,4 +191,12 @@ def anchor_diploma(diploma_hash: str) -> str:
     registry = _get_contract("DiplomaRegistry")
     return _send_transaction(
         registry.functions.anchorDiploma(Web3.to_bytes(hexstr=diploma_hash))
+    )
+
+def revoke_diploma(diploma_hash: str) -> str:
+    """DiplomaRegistry.revokeDiploma(hash), signed by the university. Returns the tx hash."""
+    _check_connection()
+    registry = _get_contract("DiplomaRegistry")
+    return _send_transaction(
+        registry.functions.revokeDiploma(Web3.to_bytes(hexstr=diploma_hash))
     )

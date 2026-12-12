@@ -16,6 +16,7 @@ from app.services.blockchain import (
     ContractsNotDeployed,
     TransactionFailed,
 )
+from app.services.diplomas import DiplomaAlreadyRevoked, DiplomaNotFound
 from app.services.identity import IdentityNotConfigured
 
 # Contract error message → (HTTP status, detail)
@@ -33,6 +34,18 @@ def _error(status_code: int, detail: str) -> JSONResponse:
 
 
 def register_exception_handlers(app: FastAPI) -> None:
+    # ---------- Diplomas ----------
+
+    @app.exception_handler(DiplomaNotFound)
+    async def diploma_not_found(request: Request, exc: DiplomaNotFound):
+        return _error(404, "Diploma not found")
+
+    @app.exception_handler(DiplomaAlreadyRevoked)
+    async def diploma_already_revoked(request: Request, exc: DiplomaAlreadyRevoked):
+        return _error(400, "Diploma already revoked")
+
+    # ---------- Blockchain ----------
+
     @app.exception_handler(ContractRejected)
     async def contract_rejected(request: Request, exc: ContractRejected):
         status_code, detail = CONTRACT_ERRORS.get(exc.reason, (500, f"Contract refused: {exc.reason}"))
@@ -53,6 +66,8 @@ def register_exception_handlers(app: FastAPI) -> None:
     @app.exception_handler(IdentityNotConfigured)
     async def identity_not_configured(request: Request, exc: IdentityNotConfigured):
         return _error(500, str(exc))
+
+    # ---------- Database ----------
 
     @app.exception_handler(db.DatabaseUnavailable)
     async def database_unavailable(request: Request, exc: db.DatabaseUnavailable):

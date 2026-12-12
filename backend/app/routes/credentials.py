@@ -1,14 +1,13 @@
 """
 Routes for /credentials: issue, list, download and revoke diplomas.
 
-Phase 11: issue, list and download are real (VC + blockchain + MongoDB).
-Revoke still uses app/mock_data.py until Phase 12.
-Errors are turned into HTTP responses by app/errors.py.
+All routes use the real flows (VC + blockchain + MongoDB) from
+app/services/diplomas.py. Errors are turned into HTTP responses by
+app/errors.py.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
-from app import mock_data
 from app.models import (
     DiplomaCreate,
     DiplomaDownload,
@@ -18,12 +17,9 @@ from app.models import (
 )
 from app.security import require_api_key
 from app.services import diplomas
+from app.services.diplomas import DiplomaNotFound
 
 router = APIRouter(prefix="/credentials", tags=["Credentials"])
-
-
-def _not_found() -> HTTPException:
-    return HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Diploma not found")
 
 
 @router.post(
@@ -55,22 +51,15 @@ def list_diplomas():
 def download_diploma(diploma_id: str):
     record = diplomas.get_diploma(diploma_id)
     if record is None:
-        raise _not_found()
+        raise DiplomaNotFound()
     return record
 
-
-# ---------- Still mock (Phase 12) ----------
 
 @router.post(
     "/{diploma_id}/revoke",
     response_model=RevokeResponse,
     dependencies=[Depends(require_api_key)],
-    summary="Revoke a diploma (admin) — mock until Phase 12",
+    summary="Revoke a diploma (admin)",
 )
 def revoke_diploma(diploma_id: str):
-    record = mock_data.get_diploma(diploma_id)
-    if record is None:
-        raise _not_found()
-    if record["status"] == "revoked":
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Diploma already revoked")
-    return mock_data.revoke_diploma(diploma_id)
+    return diplomas.revoke_diploma(diploma_id)

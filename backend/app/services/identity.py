@@ -9,7 +9,7 @@ The private key itself never leaves this module and the signing code.
 from eth_account import Account
 from eth_account.signers.local import LocalAccount
 from web3 import Web3
-
+from typing import Optional
 from app.config import settings
 
 # DID method agreed by the team (see backend design)
@@ -38,3 +38,11 @@ def did_from_address(address: str) -> str:
 
 def get_university_did() -> str:
     return did_from_address(get_university_address())
+
+
+def address_from_did(did: str) -> Optional[str]:
+    """did:ethr:sepolia:<address> → <address>, or None if it isn't a valid DID of ours."""
+    if not isinstance(did, str) or not did.startswith(DID_PREFIX):
+        return None
+    candidate = did[len(DID_PREFIX):]
+    return Web3.to_checksum_address(candidate) if Web3.is_address(candidate) else None

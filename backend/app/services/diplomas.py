@@ -1,9 +1,9 @@
 """
 The diploma flows, combining the VC, the blockchain and the database.
 
-issue_diploma follows Flow 1 of the design:
-validate (done by Pydantic) → build + sign the VC → hash → anchor on-chain → save.
-The record is saved only after the anchoring succeeds.
+issue_diploma follows Flow 1: build + sign the VC → hash → anchor → save.
+revoke_diploma follows Flow 3: find → check status → revoke on-chain → update.
+In both, the database is updated only after the blockchain step succeeds.
 """
 
 from datetime import datetime, timezone
@@ -12,6 +12,14 @@ from typing import Optional
 from app import db
 from app.models import DiplomaCreate
 from app.services import blockchain, vc
+
+
+class DiplomaNotFound(Exception):
+    """No diploma with this id in the database."""
+
+
+class DiplomaAlreadyRevoked(Exception):
+    """The diploma is already revoked."""
 
 
 def issue_diploma(data: DiplomaCreate) -> dict:
@@ -49,3 +57,21 @@ def list_diplomas() -> list[dict]:
 
 def get_diploma(credential_id: str) -> Optional[dict]:
     return db.get_credential(credential_id)
+
+
+def revoke_diploma(credential_id: str) -> dict:
+    """Revoke a diploma: on-chain first, then in the database. Returns the updated record."""
+    # 1. Find the record
+    record = db.get_credential(credential_id)
+    if record is None:
+        raise DiplomaNotFound()
+
+    # 2. Check its status
+    if record["status"] == "revoked":
+        raise DiplomaAlreadyRevoked()
+
+    # 3. Revoke on-chain (transaction, signed by the university)
+    revoke_tx_hash = blockchain.revoke_diploma(record["hash"])
+
+    # 4. Update the record, only now that the revocation succeeded
+    return db.mark_revoked(credential_id, datetime.now(timezone.utc), revoke_tx_hash)
