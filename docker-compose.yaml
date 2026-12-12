@@ -1,7 +1,9 @@
 # Runs the whole project with one command.
 #
 # Services:
-#   mongo → MongoDB database (port 27017), with a root user
+#   mongo   → MongoDB database (port 27017), with a root user
+#   hardhat → local Ethereum blockchain (port 8545)
+#   backend → university backend, FastAPI (port 8000)
 #
 # Reads the .env file next to this one (copy .env.example).
 #
@@ -27,6 +29,9 @@ services:
     image: node:22
     container_name: diploma-hardhat
     working_dir: /app
+    environment:
+      # Registered as a trusted issuer by scripts/deploy.js
+      UNIVERSITY_ADDRESS: ${UNIVERSITY_ADDRESS}
     volumes:
       - ./blockchain:/app
       - hardhat-node-modules:/app/node_modules

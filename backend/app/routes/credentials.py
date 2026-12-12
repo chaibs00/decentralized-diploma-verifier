@@ -1,13 +1,13 @@
 """
 Routes for /credentials: issue, list, download and revoke diplomas.
 
-Phase 4 (mock): the routes use app/mock_data.py instead of MongoDB and
-the blockchain. Their paths, inputs and outputs are already the final ones.
+All routes use the real flows (VC + blockchain + MongoDB) from
+app/services/diplomas.py. Errors are turned into HTTP responses by
+app/errors.py.
 """
 
-from fastapi import APIRouter, Depends, HTTPException, status
+from fastapi import APIRouter, Depends, status
 
-from app import mock_data
 from app.models import (
     DiplomaCreate,
     DiplomaDownload,
@@ -16,15 +16,10 @@ from app.models import (
     RevokeResponse,
 )
 from app.security import require_api_key
+from app.services import diplomas
+from app.services.diplomas import DiplomaNotFound
 
 router = APIRouter(prefix="/credentials", tags=["Credentials"])
-
-
-def _get_or_404(diploma_id: str) -> dict:
-    record = mock_data.get_diploma(diploma_id)
-    if record is None:
-        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Diploma not found")
-    return record
 
 
 @router.post(
@@ -35,7 +30,7 @@ def _get_or_404(diploma_id: str) -> dict:
     summary="Issue a diploma (admin)",
 )
 def issue_diploma(data: DiplomaCreate):
-    return mock_data.create_diploma(data)
+    return diplomas.issue_diploma(data)
 
 
 @router.get(
@@ -45,7 +40,7 @@ def issue_diploma(data: DiplomaCreate):
     summary="List all diplomas (admin)",
 )
 def list_diplomas():
-    return mock_data.list_diplomas()
+    return diplomas.list_diplomas()
 
 
 @router.get(
@@ -54,7 +49,10 @@ def list_diplomas():
     summary="Download a diploma (public)",
 )
 def download_diploma(diploma_id: str):
-    return _get_or_404(diploma_id)
+    record = diplomas.get_diploma(diploma_id)
+    if record is None:
+        raise DiplomaNotFound()
+    return record
 
 
 @router.post(
@@ -64,7 +62,4 @@ def download_diploma(diploma_id: str):
     summary="Revoke a diploma (admin)",
 )
 def revoke_diploma(diploma_id: str):
-    record = _get_or_404(diploma_id)
-    if record["status"] == "revoked":
-        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Diploma already revoked")
-    return mock_data.revoke_diploma(diploma_id)
+    return diplomas.revoke_diploma(diploma_id)

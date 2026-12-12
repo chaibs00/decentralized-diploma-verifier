@@ -369,6 +369,34 @@ hash = Web3.keccak(text=jwt)
 
 <br>
 
+## Database (MongoDB)
+
+Database `diplomas`, collection `credentials`: one document per issued diploma.
+It stores the form data, the signed JWT and the hash together, plus the status and the transaction hashes.
+
+| Field | Type | Description |
+|---|---|---|
+| `_id` | ObjectId | Diploma ID (returned as `id` by the API) |
+| `name`, `degree`, `field`, `honors`, `graduationYear` | | Diploma data |
+| `studentAddress` | string | Graduate's wallet address |
+| `studentDid` | string | `did:ethr:sepolia:<studentAddress>` |
+| `jwt` | string | The signed diploma |
+| `hash` | string | `keccak256(jwt)`, as `0x...` |
+| `txHash` | string | Transaction that anchored the hash |
+| `status` | string | `"valid"` or `"revoked"` |
+| `issuedAt` | datetime | Issue date (UTC) |
+| `revokedAt` | datetime / null | Revocation date |
+| `revokeTxHash` | string / null | Transaction that revoked the diploma |
+
+**Indexes:**
+
+| Field | Type | Why |
+|---|---|---|
+| `hash` | unique | Never two diplomas with the same hash |
+| `issuedAt` | descending | Fast list, newest first |
+
+<br>
+
 ## API endpoints
 
 > Every backend URL the frontend can call, with example requests and responses. Use these examples as mock data until the backend is ready.
