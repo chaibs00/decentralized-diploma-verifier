@@ -30,6 +30,9 @@ w3 = Web3(Web3.HTTPProvider(settings.RPC_URL, request_kwargs={"timeout": 10}))
 class BlockchainUnavailable(Exception):
     """The blockchain node can't be reached."""
 
+class ContractsNotDeployed(Exception):
+    """The contracts have no code on the current chain (forgot to deploy?)."""
+
 
 # ---------- Loading the deployment files ----------
 
@@ -111,3 +114,4 @@ def verify_diploma(diploma_hash: str) -> dict:
         "issuedAt": issued_at_date,
         "revoked": revoked,
     }
+

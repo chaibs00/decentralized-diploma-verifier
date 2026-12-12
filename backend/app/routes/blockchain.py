@@ -2,19 +2,28 @@
 Development routes to check the connection to the smart contracts.
 
 Read-only: they only call view functions of the contracts.
-Useful to debug the setup (is the node up? are the contracts deployed?).
+Useful to debug the setup (is the node up? are the contracts deployed?
+is the university registered?).
 """
 
 from fastapi import APIRouter, HTTPException, status
 from web3 import Web3
 
-from app.services import blockchain
-from app.services.blockchain import HASH_PATTERN, BlockchainUnavailable
+from app.services import blockchain, identity
+from app.services.blockchain import (
+    HASH_PATTERN,
+    BlockchainUnavailable,
+    ContractsNotDeployed,
+)
+from app.services.identity import IdentityNotConfigured
 
 router = APIRouter(prefix="/blockchain", tags=["Blockchain (dev)"])
 
+# Errors that mean "the blockchain side isn't ready" → 503
+BLOCKCHAIN_ERRORS = (BlockchainUnavailable, ContractsNotDeployed)
 
-def _unavailable(error: BlockchainUnavailable) -> HTTPException:
+
+def _unavailable(error: Exception) -> HTTPException:
     return HTTPException(status_code=status.HTTP_503_SERVICE_UNAVAILABLE, detail=str(error))
 
 
@@ -22,7 +31,7 @@ def _unavailable(error: BlockchainUnavailable) -> HTTPException:
 def get_status():
     try:
         return blockchain.get_status()
-    except BlockchainUnavailable as e:
+    except BLOCKCHAIN_ERRORS as e:
         raise _unavailable(e)
 
 
@@ -36,7 +45,7 @@ def get_issuer(address: str):
             "trusted": blockchain.is_trusted_issuer(address),
             "name": blockchain.get_issuer_name(address) or None,
         }
-    except BlockchainUnavailable as e:
+    except BLOCKCHAIN_ERRORS as e:
         raise _unavailable(e)
 
 
@@ -46,5 +55,24 @@ def get_diploma(diploma_hash: str):
         raise HTTPException(status_code=422, detail="Invalid hash: expected 0x + 64 hex characters")
     try:
         return blockchain.verify_diploma(diploma_hash)
-    except BlockchainUnavailable as e:
+    except BLOCKCHAIN_ERRORS as e:
+        raise _unavailable(e)
+
+
+@router.get("/university", summary="The university's identity and on-chain status")
+def get_university():
+    try:
+        address = identity.get_university_address()
+        return {
+            "address": address,
+            "did": identity.get_university_did(),
+            "trusted": blockchain.is_trusted_issuer(address),
+            "name": blockchain.get_issuer_name(address) or None,
+            "balanceEth": float(
+                blockchain.w3.from_wei(blockchain.w3.eth.get_balance(address), "ether")
+            ),
+        }
+    except IdentityNotConfigured as e:
+        raise HTTPException(status_code=500, detail=str(e))
+    except BLOCKCHAIN_ERRORS as e:
         raise _unavailable(e)

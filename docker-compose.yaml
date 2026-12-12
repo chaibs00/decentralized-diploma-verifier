@@ -27,6 +27,9 @@ services:
     image: node:22
     container_name: diploma-hardhat
     working_dir: /app
+    environment:
+      # Registered as a trusted issuer by scripts/deploy.js
+      UNIVERSITY_ADDRESS: ${UNIVERSITY_ADDRESS}
     volumes:
       - ./blockchain:/app
       - hardhat-node-modules:/app/node_modules
