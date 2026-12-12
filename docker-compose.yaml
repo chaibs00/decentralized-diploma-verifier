@@ -1,7 +1,9 @@
 # Runs the whole project with one command.
 #
 # Services:
-#   mongo → MongoDB database (port 27017)
+#   mongo → MongoDB database (port 27017), with a root user
+#
+# Reads the .env file next to this one (copy .env.example).
 #
 # Run (from the project root):
 #   docker compose up -d      start in the background
@@ -12,7 +14,10 @@
 services:
   mongo:
     image: mongo:8
-    container_name: diploma-mongo
+    container_name: mongo-db
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
     ports:
       - "27017:27017"
     volumes:
