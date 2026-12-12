@@ -158,6 +158,40 @@ ssi-diploma-verification/
 
 ---
 
+## 🐳 Run the project (Docker)
+
+Requirements: Docker Desktop.
+
+```bash
+# 1. Settings
+cp .env.example .env                    # MongoDB username and password
+cp backend/.env.example backend/.env    # backend settings (fill in API_KEY)
+
+# 2. Start everything
+docker compose up -d --build
+
+# 3. Deploy the contracts on the local blockchain
+#    (needed after every restart: the local chain starts empty)
+docker compose exec hardhat npx hardhat run scripts/deploy.js --network localhost
+```
+
+| Service | URL | Description |
+|---|---|---|
+| `backend` | http://localhost:8000/docs | University backend (FastAPI) |
+| `hardhat` | http://localhost:8545 | Local Ethereum blockchain |
+| `mongo` | mongodb://localhost:27017 | Database |
+
+Useful commands:
+
+| Command | What it does |
+|---|---|
+| `docker compose ps` | See what's running |
+| `docker compose logs -f backend` | Follow the backend's logs |
+| `docker compose down` | Stop everything (data is kept) |
+| `docker compose down -v` | Stop and delete all data |
+
+--- 
+
 ## 🚀 Getting started
 
 ### Prerequisites
