@@ -14,7 +14,7 @@
 services:
   mongo:
     image: mongo:8
-    container_name: mongo-db
+    container_name: diploma-mongo
     environment:
       MONGO_INITDB_ROOT_USERNAME: ${MONGO_USERNAME}
       MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
@@ -23,6 +23,19 @@ services:
     volumes:
       - mongo-data:/data/db
 
+  hardhat:
+    image: node:22
+    container_name: diploma-hardhat
+    working_dir: /app
+    volumes:
+      - ./blockchain:/app
+      - hardhat-node-modules:/app/node_modules
+    command: sh -c "npm install && npx hardhat node --hostname 0.0.0.0"
+    ports:
+      - "8545:8545"
+
 volumes:
   mongo-data:
+  hardhat-node-modules:
+
 
