@@ -22,12 +22,12 @@ app = FastAPI(
 )
 
 # Allow the React frontend to call the API from the browser
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=[settings.FRONTEND_ORIGIN],
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+# app.add_middleware(
+#     CORSMiddleware,
+#     allow_origins=[settings.FRONTEND_ORIGIN],
+#     allow_methods=["*"],
+#     allow_headers=["*"],
+# )
 
 app.include_router(credentials.router)
 app.include_router(verify.router)
