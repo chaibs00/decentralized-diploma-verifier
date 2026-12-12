@@ -1,7 +1,9 @@
 # Runs the whole project with one command.
 #
 # Services:
-#   mongo → MongoDB database (port 27017)
+#   mongo → MongoDB database (port 27017), with a root user
+#
+# Reads the .env file next to this one (copy .env.example).
 #
 # Run (from the project root):
 #   docker compose up -d      start in the background
@@ -13,11 +15,49 @@ services:
   mongo:
     image: mongo:8
     container_name: diploma-mongo
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: ${MONGO_USERNAME}
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD}
     ports:
       - "27017:27017"
     volumes:
       - mongo-data:/data/db
 
+  hardhat:
+    image: node:22
+    container_name: diploma-hardhat
+    working_dir: /app
+    volumes:
+      - ./blockchain:/app
+      - hardhat-node-modules:/app/node_modules
+    command: sh -c "npm install && npx hardhat node --hostname 0.0.0.0"
+    ports:
+      - "8545:8545"
+
+  backend:
+    build: ./backend
+    container_name: diploma-backend
+    env_file: ./backend/.env
+    environment:
+      # Inside Docker, reach the other services by their names
+      RPC_URL: http://hardhat:8545
+      MONGO_URL: mongodb://${MONGO_USERNAME}:${MONGO_PASSWORD}@mongo:27017/?authSource=admin
+      # Where the contract ABI and addresses are mounted (used from Phase 6)
+      DEPLOYMENTS_DIR: /deployments
+      # Makes --reload detect file changes on Windows
+      WATCHFILES_FORCE_POLLING: "true"
+    volumes:
+      - ./backend:/app
+      - ./blockchain/deployments:/deployments:ro
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mongo
+      - hardhat
+
 volumes:
   mongo-data:
+  hardhat-node-modules:
+
 

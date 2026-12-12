@@ -13,7 +13,6 @@ from dotenv import load_dotenv
 BASE_DIR = Path(__file__).resolve().parent.parent
 load_dotenv(BASE_DIR / ".env")
 
-
 class Settings:
     # Blockchain
     NETWORK: str = os.getenv("NETWORK")
@@ -23,10 +22,11 @@ class Settings:
     # Database
     MONGO_URL: str = os.getenv("MONGO_URL")
     MONGO_DB: str = os.getenv("MONGO_DB")
+    MONGO_USERNAME: str = os.getenv("MONGO_USERNAME")
+    MONGO_PASSWORD: str = os.getenv("MONGO_PASSWORD")
 
-    # API
-    API_KEY: str = os.getenv("API_KEY")
-    FRONTEND_ORIGIN: str = os.getenv("FRONTEND_ORIGIN")
+
+    
 
 
 settings = Settings()
