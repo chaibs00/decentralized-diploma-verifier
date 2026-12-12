@@ -25,6 +25,11 @@ class Settings:
     MONGO_USERNAME: str = os.getenv("MONGO_USERNAME")
     MONGO_PASSWORD: str = os.getenv("MONGO_PASSWORD")
 
+    # Folder with the contracts' ABI and addresses (written by blockchain/scripts/deploy.js)
+    DEPLOYMENTS_DIR: str = os.getenv(
+        "DEPLOYMENTS_DIR", str(BASE_DIR.parent / "blockchain" / "deployments")
+    )
+
 
     
 

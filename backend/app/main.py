@@ -15,6 +15,9 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.config import settings
 from app.routes import credentials, verify
 
+from app.routes import blockchain, credentials, verify
+
+
 app = FastAPI(
     title="University Backend - Diploma Verification",
     version="0.1.0",
@@ -31,6 +34,7 @@ app = FastAPI(
 
 app.include_router(credentials.router)
 app.include_router(verify.router)
+app.include_router(blockchain.router)
 
 
 @app.get("/health", tags=["Health"], summary="Check that the server is running")
