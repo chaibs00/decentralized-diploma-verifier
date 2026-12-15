@@ -61,6 +61,15 @@ services:
       - mongo
       - hardhat
 
+  frontend:
+    build: ./frontend
+    container_name: diploma-frontend 
+    ports:
+      - "5173:5173"
+    volumes:
+      - ./frontend:/app        # live code updates
+      - /app/node_modules      # keep node_modules inside the container
+
 volumes:
   mongo-data:
   hardhat-node-modules:
