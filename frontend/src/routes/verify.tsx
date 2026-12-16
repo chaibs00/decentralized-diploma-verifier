@@ -1,11 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { Check, RotateCcw, ShieldCheck, TriangleAlert, Upload, X } from "lucide-react";
+import { ShieldCheck, TriangleAlert, Upload } from "lucide-react";
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 
 import { useI18n } from "@/components/providers/LanguageProvider";
 import { Button } from "@/components/ui/button";
-import { api, ApiError, type VerifyResponse, type VerifyResult } from "@/lib/api";
-import { decodeDiploma, looksLikeJwt, type DiplomaClaims } from "@/lib/jwt";
+import { ResultView, type Outcome } from "@/components/verify/ResultView";
+import { api, ApiError } from "@/lib/api";
+import { decodeDiploma, looksLikeJwt } from "@/lib/jwt";
 import { pageMeta } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
@@ -21,7 +22,6 @@ export const Route = createFileRoute("/verify")({
 
 type Tab = "link" | "jwt" | "file";
 type ErrorKey = "empty" | "notFound" | "unreadable" | "network" | "generic";
-type Outcome = { response: VerifyResponse; claims: DiplomaClaims | null };
 
 const container = "mx-auto max-w-6xl px-4 sm:px-6 lg:px-8";
 const card = "rounded-2xl border bg-card p-6 sm:p-7";
@@ -46,7 +46,7 @@ function jwtFromFile(text: string): string {
 }
 
 function VerifyPage() {
-  const { t, formatDate } = useI18n();
+  const { t } = useI18n();
   const v = t.verify;
 
   const [tab, setTab] = useState<Tab>("link");
@@ -112,7 +112,7 @@ function VerifyPage() {
       <p className="mt-2.5 max-w-2xl text-lg leading-relaxed text-muted-foreground">{v.subtitle}</p>
 
       {outcome ? (
-        <ResultView outcome={outcome} onReset={reset} formatDate={formatDate} />
+        <ResultView outcome={outcome} onReset={reset} />
       ) : (
         <div className="mt-8 flex flex-wrap items-start gap-6">
           {/* Input card */}
@@ -235,127 +235,6 @@ function VerifyPage() {
           </aside>
         </div>
       )}
-    </div>
-  );
-}
-
-const STATUS_STYLE: Record<VerifyResult, { box: string; dot: string; Icon: typeof Check }> = {
-  valid: { box: "border-success/30 bg-success-soft text-success", dot: "bg-success", Icon: Check },
-  revoked: { box: "border-warning/30 bg-warning-soft text-warning", dot: "bg-warning", Icon: TriangleAlert },
-  invalid: {
-    box: "border-destructive/30 bg-destructive-soft text-destructive",
-    dot: "bg-destructive",
-    Icon: X,
-  },
-};
-
-const CHECK_KEYS = ["signature", "onChain", "trustedIssuer", "notRevoked"] as const;
-
-function ResultView({
-  outcome,
-  onReset,
-  formatDate,
-}: {
-  outcome: Outcome;
-  onReset: () => void;
-  formatDate: (iso: string) => string;
-}) {
-  const { t } = useI18n();
-  const v = t.verify;
-  const { response: r, claims: c } = outcome;
-  const style = STATUS_STYLE[r.result];
-  const text = v.status[r.result];
-
-  const fields: [string, string | null][] = [
-    [v.fields.holder, c?.name ?? null],
-    [v.fields.degree, c?.degree ?? null],
-    [v.fields.field, c?.field ?? null],
-    [v.fields.honors, c?.honors ?? null],
-    [v.fields.year, c?.graduationYear != null ? String(c.graduationYear) : null],
-    [v.fields.university, r.issuer?.name ?? null],
-  ];
-  const tech: [string, string | null][] = [
-    [v.tech.issuerDid, c?.issuerDid ?? null],
-    [v.tech.issuerAddress, r.issuer?.address ?? null],
-    [v.tech.holderDid, c?.holderDid ?? null],
-    [v.tech.credentialId, c?.credentialId ?? null],
-    [v.tech.issuedAt, r.issuedAt ? formatDate(r.issuedAt) : null],
-  ];
-
-  return (
-    <div className="mt-8">
-      {/* Status banner */}
-      <div className={cn("flex items-start gap-4 rounded-2xl border px-6 py-6 sm:px-7", style.box)}>
-        <span
-          className={cn("flex size-12 shrink-0 items-center justify-center rounded-full text-white", style.dot)}
-        >
-          <style.Icon className="size-6" strokeWidth={2.5} aria-hidden="true" />
-        </span>
-        <div>
-          <p className="font-display text-2xl font-extrabold">{text.title}</p>
-          <p className="mt-1.5 leading-relaxed">{text.desc}</p>
-        </div>
-      </div>
-
-      <div className="mt-6 grid gap-6 lg:grid-cols-2">
-        {/* Diploma details */}
-        <section className={card}>
-          <h2 className="text-base font-bold">{v.diplomaTitle}</h2>
-          <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-4 text-sm">
-            {fields.map(([label, value]) => (
-              <div key={label}>
-                <dt className="text-muted-foreground">{label}</dt>
-                <dd className="mt-0.5 font-semibold">{value ?? "—"}</dd>
-              </div>
-            ))}
-          </dl>
-        </section>
-
-        {/* Checks */}
-        <section className={card}>
-          <h2 className="text-base font-bold">{v.checksTitle}</h2>
-          <ul className="mt-2">
-            {CHECK_KEYS.map((key) => {
-              const ok = r.checks[key];
-              return (
-                <li key={key} className="flex items-center justify-between gap-4 border-b py-3 last:border-b-0">
-                  <div>
-                    <p className="font-semibold">{v.checks[key].label}</p>
-                    <p className="mt-0.5 text-[13px] text-muted-foreground">{v.checks[key].hint}</p>
-                  </div>
-                  <span
-                    className={cn(
-                      "inline-flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1 text-[13px] font-semibold",
-                      ok ? "bg-success-soft text-success" : "bg-destructive-soft text-destructive",
-                    )}
-                  >
-                    {ok ? <Check className="size-3.5" aria-hidden="true" /> : <X className="size-3.5" aria-hidden="true" />}
-                    {ok ? v.passed : v.failed}
-                  </span>
-                </li>
-              );
-            })}
-          </ul>
-        </section>
-      </div>
-
-      {/* Technical details */}
-      <details className={cn(card, "mt-6 py-4")}>
-        <summary className="cursor-pointer font-semibold">{v.techTitle}</summary>
-        <dl className="mt-3.5 space-y-2.5 text-[13px]">
-          {tech.map(([label, value]) => (
-            <div key={label} className="flex flex-wrap gap-x-4 gap-y-0.5">
-              <dt className="w-48 text-muted-foreground">{label}</dt>
-              <dd className="min-w-0 font-mono break-all">{value ?? "—"}</dd>
-            </div>
-          ))}
-        </dl>
-      </details>
-
-      <Button variant="outline" size="lg" className="mt-7" onClick={onReset}>
-        <RotateCcw aria-hidden="true" />
-        {v.again}
-      </Button>
     </div>
   );
 }
