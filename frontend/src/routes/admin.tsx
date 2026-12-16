@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { adminApi, ApiError, type CredentialSummary, type IssueResponse, type IssuerInfo } from "@/lib/api";
+import { DEGREE_CODES, HONORS_CODES, degreeCode, degreeLabel } from "@/lib/labels";
 import { pageMeta } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
@@ -176,14 +177,16 @@ function Dashboard({ apiKey, onLogout }: { apiKey: string; onLogout: () => void 
     () => [...new Set((rows ?? []).map((r) => r.graduationYear))].sort((x, y) => y - x),
     [rows],
   );
-  const degrees = useMemo(() => [...new Set((rows ?? []).map((r) => r.degree))].sort(), [rows]);
+  // Same degree saved in two languages ("Engineering degree" / "Diplôme d'ingénieur") counts once.
+  const degreeKey = (value: string) => degreeCode(value) ?? value;
+  const degrees = useMemo(() => [...new Set((rows ?? []).map((r) => degreeKey(r.degree)))].sort(), [rows]);
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase();
     return (rows ?? [])
       .filter((r) => r.name.toLowerCase().includes(q))
       .filter((r) => !year || String(r.graduationYear) === year)
-      .filter((r) => !degree || r.degree === degree)
+      .filter((r) => !degree || degreeKey(r.degree) === degree)
       .filter((r) => !status || r.status === status)
       .sort((x, y) => {
         const diff = new Date(x.issuedAt).getTime() - new Date(y.issuedAt).getTime();
@@ -345,7 +348,11 @@ function Dashboard({ apiKey, onLogout }: { apiKey: string; onLogout: () => void 
                 <option value="">{all}</option>
                 {options.map((o) => (
                   <option key={o} value={o}>
-                    {o === "valid" || o === "revoked" ? a.status[o] : o}
+                    {o === "valid" || o === "revoked"
+                      ? a.status[o]
+                      : label === a.filters.degree
+                        ? degreeLabel(o, t)
+                        : o}
                   </option>
                 ))}
               </select>
@@ -397,7 +404,7 @@ function Dashboard({ apiKey, onLogout }: { apiKey: string; onLogout: () => void 
                   <tr key={r.id} className="border-t">
                     <td className="px-6 py-3.5 font-semibold">{r.name}</td>
                     <td className="px-3 py-3.5">
-                      {r.degree}
+                      {degreeLabel(r.degree, t)}
                       {r.field && <span className="block text-[13px] text-muted-foreground">{r.field}</span>}
                     </td>
                     <td className="px-3 py-3.5">{r.graduationYear}</td>
@@ -476,10 +483,12 @@ function IssueForm({
   onCancel: () => void;
   onIssued: (res: IssueResponse) => void;
 }) {
-  const a = useI18n().t.admin;
+  const { t } = useI18n();
+  const a = t.admin;
   const [name, setName] = useState("");
   const [address, setAddress] = useState("");
-  const [degree, setDegree] = useState<string>(a.degrees[0] ?? "");
+  // Codes are saved, not translated text, so the language of the form doesn't matter.
+  const [degree, setDegree] = useState<string>("engineering");
   const [field, setField] = useState("");
   const [honors, setHonors] = useState("");
   const [year, setYear] = useState(String(new Date().getFullYear()));
@@ -556,8 +565,10 @@ function IssueForm({
             {a.form.degree}
           </label>
           <select id="f-degree" value={degree} onChange={(e) => setDegree(e.target.value)} className={inputCls}>
-            {a.degrees.map((d) => (
-              <option key={d}>{d}</option>
+            {DEGREE_CODES.map((code) => (
+              <option key={code} value={code}>
+                {t.degrees[code]}
+              </option>
             ))}
           </select>
         </div>
@@ -572,9 +583,10 @@ function IssueForm({
             {a.form.honors} <span className="font-normal text-muted-foreground">{a.form.optional}</span>
           </label>
           <select id="f-honors" value={honors} onChange={(e) => setHonors(e.target.value)} className={inputCls}>
-            {a.honorsList.map((h) => (
-              <option key={h || "none"} value={h}>
-                {h || a.honorsNone}
+            <option value="">{a.honorsNone}</option>
+            {HONORS_CODES.map((code) => (
+              <option key={code} value={code}>
+                {t.honors[code]}
               </option>
             ))}
           </select>

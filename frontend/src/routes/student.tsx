@@ -8,6 +8,7 @@ import { PaperDiploma } from "@/components/student/PaperDiploma";
 import { Button } from "@/components/ui/button";
 import { api, ApiError, type VerifyResponse } from "@/lib/api";
 import { decodeDiploma, looksLikeJwt, type DiplomaClaims } from "@/lib/jwt";
+import { degreeLabel, honorsLabel } from "@/lib/labels";
 import { pageMeta } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
@@ -151,9 +152,9 @@ function DiplomaView({ opened, onBack }: { opened: Opened; onBack: () => void })
   const [copied, setCopied] = useState(false);
 
   const shareLink = `${window.location.origin}/verify/${id}`;
-  const degree = c?.degree ?? "—";
+  const degree = degreeLabel(c?.degree, t) ?? "—";
   const title = c?.field ? `${degree} · ${c.field}` : degree;
-  const meta = [c?.honors, c?.graduationYear != null ? String(c.graduationYear) : null]
+  const meta = [honorsLabel(c?.honors, t), c?.graduationYear != null ? String(c.graduationYear) : null]
     .filter(Boolean)
     .join(" · ");
 

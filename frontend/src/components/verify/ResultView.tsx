@@ -4,6 +4,7 @@ import { useI18n } from "@/components/providers/LanguageProvider";
 import { Button } from "@/components/ui/button";
 import type { VerifyResponse, VerifyResult } from "@/lib/api";
 import type { DiplomaClaims } from "@/lib/jwt";
+import { degreeLabel, honorsLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
 /** What the result screen shows: the backend's answer + the fields read from the JWT. */
@@ -32,9 +33,9 @@ export function ResultView({ outcome, onReset }: { outcome: Outcome; onReset: ()
 
   const fields: [string, string | null][] = [
     [v.fields.holder, c?.name ?? null],
-    [v.fields.degree, c?.degree ?? null],
+    [v.fields.degree, degreeLabel(c?.degree, t)],
     [v.fields.field, c?.field ?? null],
-    [v.fields.honors, c?.honors ?? null],
+    [v.fields.honors, honorsLabel(c?.honors, t)],
     [v.fields.year, c?.graduationYear != null ? String(c.graduationYear) : null],
     [v.fields.university, r.issuer?.name ?? null],
   ];
