@@ -1,6 +1,8 @@
 export const en = {
   nav: {
     home: "Home",
+    verify: "Verify a diploma",
+    graduate: "Graduate space",
     student: "Student Wallet",
     employer: "Employer Portal",
     about: "About",
@@ -237,6 +239,8 @@ export type Dict = typeof en;
 export const fr: Dict = {
   nav: {
     home: "Accueil",
+    verify: "Vérifier un diplôme",
+    graduate: "Espace diplômé",
     student: "Portefeuille étudiant",
     employer: "Portail employeur",
     about: "À propos",
