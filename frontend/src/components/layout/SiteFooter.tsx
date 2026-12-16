@@ -19,8 +19,7 @@ export function SiteFooter() {
           <Link to="/student" className={link}>
             {f.graduate}
           </Link>
-          {/* University page doesn't exist yet: points home for now. */}
-          <Link to="/" className={link}>
+          <Link to="/admin" className={link}>
             {f.university}
           </Link>
         </nav>

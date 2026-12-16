@@ -44,7 +44,13 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   const body = (await res.json().catch(() => null)) as { detail?: unknown } | null;
   if (!res.ok) {
     const detail = body?.detail;
-    throw new ApiError(typeof detail === "string" ? detail : `HTTP ${res.status}`, res.status);
+    const message =
+      typeof detail === "string"
+        ? detail
+        : Array.isArray(detail) // FastAPI 422: a list of field errors
+          ? detail.map((d) => (d as { msg?: string }).msg ?? "").join("; ")
+          : `HTTP ${res.status}`;
+    throw new ApiError(message, res.status);
   }
   return body as T;
 }
@@ -54,4 +60,59 @@ export const api = {
     request<VerifyResponse>("/verify", { method: "POST", body: JSON.stringify({ jwt }) }),
   getCredential: (id: string) =>
     request<CredentialDownload>(`/credentials/${encodeURIComponent(id)}`),
+};
+
+// ---------- University (admin) endpoints: need the API key in X-API-Key ----------
+
+export type CredentialStatus = "valid" | "revoked";
+
+/** One row of GET /credentials (the JWT is not included in the list). */
+export interface CredentialSummary {
+  id: string;
+  name: string;
+  degree: string;
+  field?: string;
+  graduationYear: number;
+  status: CredentialStatus;
+  issuedAt: string;
+  txHash?: string;
+}
+
+export interface IssueRequest {
+  name: string;
+  studentAddress: string;
+  degree: string;
+  field: string;
+  honors?: string;
+  graduationYear: number;
+}
+
+export interface IssueResponse extends CredentialSummary {
+  jwt: string;
+  hash: string;
+  txHash: string;
+}
+
+export interface RevokeResponse {
+  id: string;
+  status: CredentialStatus;
+  revokedAt: string;
+  revokeTxHash: string;
+}
+
+const withKey = (apiKey: string): RequestInit => ({ headers: { "X-API-Key": apiKey } });
+
+export const adminApi = {
+  list: (apiKey: string) => request<CredentialSummary[]>("/credentials", withKey(apiKey)),
+  issue: (apiKey: string, body: IssueRequest) =>
+    request<IssueResponse>("/credentials", {
+      ...withKey(apiKey),
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  revoke: (apiKey: string, id: string) =>
+    request<RevokeResponse>(`/credentials/${encodeURIComponent(id)}/revoke`, {
+      ...withKey(apiKey),
+      method: "POST",
+    }),
 };

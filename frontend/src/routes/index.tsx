@@ -26,7 +26,7 @@ export const Route = createFileRoute("/")({
 
 // Pages are renamed later; for now each step links to what exists.
 const STEPS = [
-  { icon: Building2, to: "/" as const },
+  { icon: Building2, to: "/admin" as const },
   { icon: GraduationCap, to: "/student" as const },
   { icon: ScanLine, to: "/verify" as const },
 ];
@@ -80,7 +80,7 @@ function Index() {
           <h2 className={h2}>{h.howTitle}</h2>
           <ol className="mt-10 flex flex-wrap items-stretch gap-4">
             {h.steps.map((step, i) => {
-              const { icon: Icon, to } = STEPS[i] ?? { icon: Building2, to: "/" as const };
+              const { icon: Icon, to } = STEPS[i] ?? { icon: Building2, to: "/admin" as const };
               return (
                 <li key={step.title} className="contents">
                   {i > 0 && (
