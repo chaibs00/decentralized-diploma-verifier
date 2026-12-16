@@ -37,7 +37,7 @@ export function SiteHeader() {
         {t.nav.verify}
       </Link>
       <Link
-        to="/student-wallet"
+        to="/student"
         className={linkBase}
         activeProps={{ className: linkActive }}
         onClick={close}

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as AboutRouteImport } from './routes/about'
 import { Route as EmployerPortalRouteImport } from './routes/employer-portal'
+import { Route as StudentRouteImport } from './routes/student'
 import { Route as StudentWalletRouteImport } from './routes/student-wallet'
 import { Route as VerifyRouteImport } from './routes/verify'
 
@@ -30,6 +31,11 @@ const EmployerPortalRoute = EmployerPortalRouteImport.update({
   path: '/employer-portal',
   getParentRoute: () => rootRouteImport,
 } as any)
+const StudentRoute = StudentRouteImport.update({
+  id: '/student',
+  path: '/student',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const StudentWalletRoute = StudentWalletRouteImport.update({
   id: '/student-wallet',
   path: '/student-wallet',
@@ -45,6 +51,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/employer-portal': typeof EmployerPortalRoute
+  '/student': typeof StudentRoute
   '/student-wallet': typeof StudentWalletRoute
   '/verify': typeof VerifyRoute
 }
@@ -52,6 +59,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/employer-portal': typeof EmployerPortalRoute
+  '/student': typeof StudentRoute
   '/student-wallet': typeof StudentWalletRoute
   '/verify': typeof VerifyRoute
 }
@@ -60,19 +68,33 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/about': typeof AboutRoute
   '/employer-portal': typeof EmployerPortalRoute
+  '/student': typeof StudentRoute
   '/student-wallet': typeof StudentWalletRoute
   '/verify': typeof VerifyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/about' | '/employer-portal' | '/student-wallet' | '/verify'
+  fullPaths:
+    | '/'
+    | '/about'
+    | '/employer-portal'
+    | '/student'
+    | '/student-wallet'
+    | '/verify'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/about' | '/employer-portal' | '/student-wallet' | '/verify'
+  to:
+    | '/'
+    | '/about'
+    | '/employer-portal'
+    | '/student'
+    | '/student-wallet'
+    | '/verify'
   id:
     | '__root__'
     | '/'
     | '/about'
     | '/employer-portal'
+    | '/student'
     | '/student-wallet'
     | '/verify'
   fileRoutesById: FileRoutesById
@@ -81,6 +103,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AboutRoute: typeof AboutRoute
   EmployerPortalRoute: typeof EmployerPortalRoute
+  StudentRoute: typeof StudentRoute
   StudentWalletRoute: typeof StudentWalletRoute
   VerifyRoute: typeof VerifyRoute
 }
@@ -108,6 +131,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof EmployerPortalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/student': {
+      id: '/student'
+      path: '/student'
+      fullPath: '/student'
+      preLoaderRoute: typeof StudentRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/student-wallet': {
       id: '/student-wallet'
       path: '/student-wallet'
@@ -129,6 +159,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AboutRoute: AboutRoute,
   EmployerPortalRoute: EmployerPortalRoute,
+  StudentRoute: StudentRoute,
   StudentWalletRoute: StudentWalletRoute,
   VerifyRoute: VerifyRoute,
 }

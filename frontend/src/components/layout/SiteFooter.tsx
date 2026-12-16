@@ -16,7 +16,7 @@ export function SiteFooter() {
           <Link to="/verify" className={link}>
             {f.verify}
           </Link>
-          <Link to="/student-wallet" className={link}>
+          <Link to="/student" className={link}>
             {f.graduate}
           </Link>
           {/* University page doesn't exist yet: points home for now. */}

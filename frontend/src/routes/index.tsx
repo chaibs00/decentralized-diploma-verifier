@@ -27,7 +27,7 @@ export const Route = createFileRoute("/")({
 // Pages are renamed later; for now each step links to what exists.
 const STEPS = [
   { icon: Building2, to: "/" as const },
-  { icon: GraduationCap, to: "/student-wallet" as const },
+  { icon: GraduationCap, to: "/student" as const },
   { icon: ScanLine, to: "/verify" as const },
 ];
 const CHAIN_ICONS = [Fingerprint, ShieldCheck, Ban];
@@ -66,7 +66,7 @@ function Index() {
                 </Link>
               </Button>
               <Button asChild size="lg" variant="outline">
-                <Link to="/student-wallet">{h.ctaGraduate}</Link>
+                <Link to="/student">{h.ctaGraduate}</Link>
               </Button>
             </div>
           </div>
