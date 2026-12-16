@@ -225,8 +225,10 @@ export const en = {
       "This is a frontend prototype using sample data. Wallet connection and verification are simulated. Blockchain and API integration are kept in a separate layer so they can be added with ethers.js or wagmi and REST services.",
   },
   footer: {
-    tagline: "Decentralized Academic Credential Verification",
-    rights: "Prototype for demonstration purposes.",
+    verify: "Verify a diploma",
+    graduate: "Graduate space",
+    university: "University space",
+    rights: "Powered by blockchain technology",
   },
 };
 
@@ -459,8 +461,10 @@ export const fr: Dict = {
       "Il s'agit d'un prototype d'interface utilisant des données d'exemple. La connexion du portefeuille et la vérification sont simulées. L'intégration blockchain et API est isolée dans une couche distincte afin de pouvoir être ajoutée avec ethers.js ou wagmi et des services REST.",
   },
   footer: {
-    tagline: "Vérification décentralisée des diplômes académiques",
-    rights: "Prototype à des fins de démonstration.",
+    verify: "Vérifier un diplôme",
+    graduate: "Espace diplômé",
+    university: "Espace université",
+    rights: "Powered by blockchain technology",
   },
 };
 

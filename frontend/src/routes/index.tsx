@@ -17,7 +17,7 @@ import { pageMeta } from "@/lib/seo";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: pageMeta(
-      "DiplomaChain – Digital diplomas, easy to share and verify",
+      "DiplomaChain",
       "Universities issue signed digital diplomas recorded on Ethereum. Graduates share them, employers verify them in seconds.",
     ),
   }),
@@ -116,7 +116,7 @@ function Index() {
       <section className="border-b bg-secondary py-20">
         <div className={container}>
           <h2 className={h2}>{h.chainTitle}</h2>
-          <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground">
+          <p className="mt-3 max-w-6xl text-lg leading-relaxed text-muted-foreground">
             {h.chainDesc}
           </p>
           <div className="mt-10 grid gap-5 md:grid-cols-3">
