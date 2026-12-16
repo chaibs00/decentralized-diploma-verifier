@@ -10,11 +10,8 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AboutRouteImport } from './routes/about'
 import { Route as AdminRouteImport } from './routes/admin'
-import { Route as EmployerPortalRouteImport } from './routes/employer-portal'
 import { Route as StudentRouteImport } from './routes/student'
-import { Route as StudentWalletRouteImport } from './routes/student-wallet'
 import { Route as VerifyRouteImport } from './routes/verify'
 
 const IndexRoute = IndexRouteImport.update({
@@ -22,29 +19,14 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AboutRoute = AboutRouteImport.update({
-  id: '/about',
-  path: '/about',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const AdminRoute = AdminRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => rootRouteImport,
 } as any)
-const EmployerPortalRoute = EmployerPortalRouteImport.update({
-  id: '/employer-portal',
-  path: '/employer-portal',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const StudentRoute = StudentRouteImport.update({
   id: '/student',
   path: '/student',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const StudentWalletRoute = StudentWalletRouteImport.update({
-  id: '/student-wallet',
-  path: '/student-wallet',
   getParentRoute: () => rootRouteImport,
 } as any)
 const VerifyRoute = VerifyRouteImport.update({
@@ -55,69 +37,35 @@ const VerifyRoute = VerifyRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
-  '/employer-portal': typeof EmployerPortalRoute
   '/student': typeof StudentRoute
-  '/student-wallet': typeof StudentWalletRoute
   '/verify': typeof VerifyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
-  '/employer-portal': typeof EmployerPortalRoute
   '/student': typeof StudentRoute
-  '/student-wallet': typeof StudentWalletRoute
   '/verify': typeof VerifyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/about': typeof AboutRoute
   '/admin': typeof AdminRoute
-  '/employer-portal': typeof EmployerPortalRoute
   '/student': typeof StudentRoute
-  '/student-wallet': typeof StudentWalletRoute
   '/verify': typeof VerifyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths:
-    | '/'
-    | '/about'
-    | '/admin'
-    | '/employer-portal'
-    | '/student'
-    | '/student-wallet'
-    | '/verify'
+  fullPaths: '/' | '/admin' | '/student' | '/verify'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/about'
-    | '/admin'
-    | '/employer-portal'
-    | '/student'
-    | '/student-wallet'
-    | '/verify'
-  id:
-    | '__root__'
-    | '/'
-    | '/about'
-    | '/admin'
-    | '/employer-portal'
-    | '/student'
-    | '/student-wallet'
-    | '/verify'
+  to: '/' | '/admin' | '/student' | '/verify'
+  id: '__root__' | '/' | '/admin' | '/student' | '/verify'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AboutRoute: typeof AboutRoute
   AdminRoute: typeof AdminRoute
-  EmployerPortalRoute: typeof EmployerPortalRoute
   StudentRoute: typeof StudentRoute
-  StudentWalletRoute: typeof StudentWalletRoute
   VerifyRoute: typeof VerifyRoute
 }
 
@@ -130,13 +78,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/about': {
-      id: '/about'
-      path: '/about'
-      fullPath: '/about'
-      preLoaderRoute: typeof AboutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/admin': {
       id: '/admin'
       path: '/admin'
@@ -144,25 +85,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/employer-portal': {
-      id: '/employer-portal'
-      path: '/employer-portal'
-      fullPath: '/employer-portal'
-      preLoaderRoute: typeof EmployerPortalRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/student': {
       id: '/student'
       path: '/student'
       fullPath: '/student'
       preLoaderRoute: typeof StudentRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/student-wallet': {
-      id: '/student-wallet'
-      path: '/student-wallet'
-      fullPath: '/student-wallet'
-      preLoaderRoute: typeof StudentWalletRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/verify': {
@@ -177,11 +104,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AboutRoute: AboutRoute,
   AdminRoute: AdminRoute,
-  EmployerPortalRoute: EmployerPortalRoute,
   StudentRoute: StudentRoute,
-  StudentWalletRoute: StudentWalletRoute,
   VerifyRoute: VerifyRoute,
 }
 export const routeTree = rootRouteImport
