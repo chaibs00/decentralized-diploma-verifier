@@ -17,7 +17,7 @@ import { pageMeta } from "@/lib/seo";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: pageMeta(
-      "DiplomaChain",
+      "DiplomaChain – Digital diplomas, easy to share and verify",
       "Universities issue signed digital diplomas recorded on Ethereum. Graduates share them, employers verify them in seconds.",
     ),
   }),
@@ -28,7 +28,7 @@ export const Route = createFileRoute("/")({
 const STEPS = [
   { icon: Building2, to: "/" as const },
   { icon: GraduationCap, to: "/student-wallet" as const },
-  { icon: ScanLine, to: "/employer-portal" as const },
+  { icon: ScanLine, to: "/verify" as const },
 ];
 const CHAIN_ICONS = [Fingerprint, ShieldCheck, Ban];
 
@@ -48,7 +48,7 @@ function Index() {
           className={`relative grid items-center gap-16 py-20 lg:grid-cols-2 lg:py-24 ${container}`}
         >
           <div>
-            <p className="inline-flex items-center gap-2 rounded-full border bg-card px-3.5 py-1.5 text-xs font-semibold text-brand-ink">
+            <p className="inline-flex items-center gap-2 rounded-full border border-gold/40 bg-card px-3.5 py-1.5 text-xs font-semibold text-brand-ink">
               <GraduationCap className="size-3.5" aria-hidden="true" />
               {h.badge}
             </p>
@@ -60,7 +60,7 @@ function Index() {
             </p>
             <div className="mt-8 flex flex-wrap gap-3">
               <Button asChild size="lg">
-                <Link to="/employer-portal">
+                <Link to="/verify">
                   {h.ctaVerify}
                   <ArrowRight aria-hidden="true" />
                 </Link>
@@ -94,7 +94,7 @@ function Index() {
                       <span className="flex size-12 items-center justify-center rounded-xl bg-brand-solid text-on-brand">
                         <Icon className="size-6" aria-hidden="true" />
                       </span>
-                      <span className="text-sm font-bold text-brand-ink">{step.step}</span>
+                      <span className="text-sm font-bold text-gold-ink">{step.step}</span>
                     </div>
                     <h3 className="mt-5 text-xl font-bold">{step.title}</h3>
                     <p className="mt-2 flex-1 leading-relaxed text-muted-foreground">{step.desc}</p>
@@ -113,10 +113,10 @@ function Index() {
       </section>
 
       {/* 3. Secured by blockchain */}
-      <section className="border-b bg-secondary py-20">
+      <section className="border-b bg-accent/40 py-20">
         <div className={container}>
           <h2 className={h2}>{h.chainTitle}</h2>
-          <p className="mt-3 max-w-6xl text-lg leading-relaxed text-muted-foreground">
+          <p className="mt-3 max-w-2xl text-lg leading-relaxed text-muted-foreground">
             {h.chainDesc}
           </p>
           <div className="mt-10 grid gap-5 md:grid-cols-3">
@@ -139,10 +139,10 @@ function Index() {
       {/* 4. Final call to action */}
       <section className="py-20">
         <div className={container}>
-          <div className="flex flex-wrap items-center justify-between gap-6 rounded-3xl bg-foreground px-8 py-12 text-background sm:px-12">
+          <div className="flex flex-wrap items-center justify-between gap-6 rounded-3xl bg-brand-solid px-8 py-12 text-on-brand sm:px-12">
             <h2 className="font-display text-2xl font-extrabold sm:text-3xl">{h.finalTitle}</h2>
-            <Button asChild size="lg" variant="outline" className="text-foreground">
-              <Link to="/employer-portal">
+            <Button asChild size="lg" variant="outline" className="border-transparent bg-white text-[#172554] hover:bg-white/90">
+              <Link to="/verify">
                 {h.finalCta}
                 <ArrowRight aria-hidden="true" />
               </Link>

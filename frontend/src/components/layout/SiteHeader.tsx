@@ -29,7 +29,7 @@ export function SiteHeader() {
         {t.nav.home}
       </Link>
       <Link
-        to="/employer-portal"
+        to="/verify"
         className={linkBase}
         activeProps={{ className: linkActive }}
         onClick={close}

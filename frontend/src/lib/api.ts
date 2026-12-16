@@ -1,0 +1,57 @@
+/** Calls to the FastAPI backend. Base URL: VITE_API_URL, else http://localhost:8000. */
+const API_URL: string = import.meta.env["VITE_API_URL"] ?? "http://localhost:8000";
+
+export type VerifyResult = "valid" | "invalid" | "revoked";
+
+export interface VerifyResponse {
+  result: VerifyResult;
+  checks: {
+    signature: boolean;
+    onChain: boolean;
+    trustedIssuer: boolean;
+    notRevoked: boolean;
+  };
+  issuer: { address: string; name: string } | null;
+  issuedAt: string | null;
+}
+
+export interface CredentialDownload {
+  id: string;
+  jwt: string;
+  status: string;
+}
+
+/** status 0 = the backend could not be reached. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...init.headers },
+    });
+  } catch {
+    throw new ApiError("network", 0);
+  }
+  const body = (await res.json().catch(() => null)) as { detail?: unknown } | null;
+  if (!res.ok) {
+    const detail = body?.detail;
+    throw new ApiError(typeof detail === "string" ? detail : `HTTP ${res.status}`, res.status);
+  }
+  return body as T;
+}
+
+export const api = {
+  verify: (jwt: string) =>
+    request<VerifyResponse>("/verify", { method: "POST", body: JSON.stringify({ jwt }) }),
+  getCredential: (id: string) =>
+    request<CredentialDownload>(`/credentials/${encodeURIComponent(id)}`),
+};
