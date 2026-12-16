@@ -252,7 +252,7 @@ function DiplomaView({ opened, onBack }: { opened: Opened; onBack: () => void })
               {copied ? g.copied : g.copy}
             </Button>
           </div>
-          <div className="mt-3.5 grid grid-cols-2 gap-2">
+          <div className="mt-3.5 grid gap-2">
             <Button variant="outline" className="h-11" onClick={downloadQr}>
               <Download aria-hidden="true" />
               {g.downloadQr}
