@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowLeft, Building2, Check, Copy, Plus, Search, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Building2, Check, Copy, Plus, Search, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 
 import { useI18n } from "@/components/providers/LanguageProvider";
@@ -14,7 +14,7 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { adminApi, ApiError, type CredentialSummary, type IssueResponse } from "@/lib/api";
+import { adminApi, ApiError, type CredentialSummary, type IssueResponse, type IssuerInfo } from "@/lib/api";
 import { pageMeta } from "@/lib/seo";
 import { cn } from "@/lib/utils";
 
@@ -143,6 +143,11 @@ function Dashboard({ apiKey, onLogout }: { apiKey: string; onLogout: () => void 
   const [rows, setRows] = useState<CredentialSummary[] | null>(null);
   const [error, setError] = useState<ErrorKey | null>(null);
   const [query, setQuery] = useState("");
+  const [year, setYear] = useState("");
+  const [degree, setDegree] = useState("");
+  const [status, setStatus] = useState("");
+  const [sort, setSort] = useState<"newest" | "oldest">("newest");
+  const [issuer, setIssuer] = useState<IssuerInfo | null>(null);
   const [issued, setIssued] = useState<IssueResponse | null>(null);
   const [toRevoke, setToRevoke] = useState<CredentialSummary | null>(null);
   const [revoking, setRevoking] = useState(false);
@@ -161,13 +166,40 @@ function Dashboard({ apiKey, onLogout }: { apiKey: string; onLogout: () => void 
 
   useEffect(() => {
     void load();
+    // The university card needs GET /issuer; if the backend doesn't have it yet, the card stays hidden.
+    adminApi.issuer(apiKey).then(setIssuer, () => setIssuer(null));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [apiKey]);
 
-  const filtered = useMemo(
-    () => (rows ?? []).filter((r) => r.name.toLowerCase().includes(query.trim().toLowerCase())),
-    [rows, query],
+  // Options come from the diplomas actually issued.
+  const years = useMemo(
+    () => [...new Set((rows ?? []).map((r) => r.graduationYear))].sort((x, y) => y - x),
+    [rows],
   );
+  const degrees = useMemo(() => [...new Set((rows ?? []).map((r) => r.degree))].sort(), [rows]);
+
+  const filtered = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return (rows ?? [])
+      .filter((r) => r.name.toLowerCase().includes(q))
+      .filter((r) => !year || String(r.graduationYear) === year)
+      .filter((r) => !degree || r.degree === degree)
+      .filter((r) => !status || r.status === status)
+      .sort((x, y) => {
+        const diff = new Date(x.issuedAt).getTime() - new Date(y.issuedAt).getTime();
+        return sort === "newest" ? -diff : diff;
+      });
+  }, [rows, query, year, degree, status, sort]);
+
+  const hasFilters = Boolean(query || year || degree || status || sort !== "newest");
+  const resetFilters = () => {
+    setQuery("");
+    setYear("");
+    setDegree("");
+    setStatus("");
+    setSort("newest");
+  };
+
   const count = (s?: CredentialSummary["status"]) =>
     rows ? rows.filter((r) => !s || r.status === s).length : "—";
 
@@ -234,7 +266,35 @@ function Dashboard({ apiKey, onLogout }: { apiKey: string; onLogout: () => void 
         </div>
       </div>
 
-      <div className="mt-7 grid grid-cols-3 gap-4">
+      {issuer && (
+        <div className="mt-6 flex flex-wrap items-center gap-4 rounded-2xl border bg-accent/40 px-6 py-5">
+          <span className="flex size-14 shrink-0 items-center justify-center rounded-xl bg-brand-solid font-display text-lg font-extrabold text-on-brand">
+            {issuer.name.slice(0, 2).toUpperCase()}
+          </span>
+          <div className="min-w-64 flex-1">
+            <p className="text-lg font-bold">{issuer.name}</p>
+            <p className="mt-1 flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-muted-foreground">
+              <span
+                className={cn(
+                  "inline-flex items-center gap-1 font-semibold",
+                  issuer.trusted ? "text-success" : "text-destructive",
+                )}
+              >
+                <ShieldCheck className="size-3.5" aria-hidden="true" />
+                {issuer.trusted ? a.issuer.trusted : a.issuer.notTrusted}
+              </span>
+              <span className="font-mono break-all">{issuer.did}</span>
+              {issuer.network && (
+                <span>
+                  {a.issuer.network} : {issuer.network}
+                </span>
+              )}
+            </p>
+          </div>
+        </div>
+      )}
+
+      <div className="mt-6 grid grid-cols-3 gap-4">
         {(
           [
             [a.stats.total, count(), ""],
@@ -265,6 +325,52 @@ function Dashboard({ apiKey, onLogout }: { apiKey: string; onLogout: () => void 
               className="flex-1 bg-transparent text-sm text-foreground outline-none"
             />
           </label>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-3 border-b bg-background px-6 py-3.5">
+          {(
+            [
+              [a.filters.year, year, setYear, a.filters.allF, years.map(String)],
+              [a.filters.degree, degree, setDegree, a.filters.allM, degrees],
+              [a.filters.status, status, setStatus, a.filters.allM, ["valid", "revoked"]],
+            ] as const
+          ).map(([label, value, set, all, options]) => (
+            <label key={label} className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+              {label}
+              <select
+                value={value}
+                onChange={(e) => set(e.target.value)}
+                className="h-10 rounded-lg border border-input bg-card px-2.5 text-sm text-foreground"
+              >
+                <option value="">{all}</option>
+                {options.map((o) => (
+                  <option key={o} value={o}>
+                    {o === "valid" || o === "revoked" ? a.status[o] : o}
+                  </option>
+                ))}
+              </select>
+            </label>
+          ))}
+          <label className="flex items-center gap-1.5 text-[13px] text-muted-foreground">
+            {a.filters.sort}
+            <select
+              value={sort}
+              onChange={(e) => setSort(e.target.value as "newest" | "oldest")}
+              className="h-10 rounded-lg border border-input bg-card px-2.5 text-sm text-foreground"
+            >
+              <option value="newest">{a.filters.newest}</option>
+              <option value="oldest">{a.filters.oldest}</option>
+            </select>
+          </label>
+          {hasFilters && (
+            <button
+              type="button"
+              onClick={resetFilters}
+              className="ml-auto cursor-pointer text-[13px] font-semibold text-brand-ink hover:underline"
+            >
+              {a.filters.reset}
+            </button>
+          )}
         </div>
 
         {rows === null ? (

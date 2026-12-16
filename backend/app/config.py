@@ -31,6 +31,7 @@ class Settings:
     )
 
     API_KEY: str = os.getenv("API_KEY")
+    FRONTEND_ORIGIN: str = os.getenv("FRONTEND_ORIGIN")
 
 
     

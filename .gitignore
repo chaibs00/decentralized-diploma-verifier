@@ -10,6 +10,8 @@ dist/
 .vinxi/
 *.local
 
+docs/test.md
+
 # Secrets
 .env
 .vscode/

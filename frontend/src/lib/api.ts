@@ -100,10 +100,20 @@ export interface RevokeResponse {
   revokeTxHash: string;
 }
 
+/** GET /issuer: who is logged in (the university behind this API key). */
+export interface IssuerInfo {
+  name: string;
+  address: string;
+  did: string;
+  trusted: boolean;
+  network?: string;
+}
+
 const withKey = (apiKey: string): RequestInit => ({ headers: { "X-API-Key": apiKey } });
 
 export const adminApi = {
   list: (apiKey: string) => request<CredentialSummary[]>("/credentials", withKey(apiKey)),
+  issuer: (apiKey: string) => request<IssuerInfo>("/issuer", withKey(apiKey)),
   issue: (apiKey: string, body: IssueRequest) =>
     request<IssueResponse>("/credentials", {
       ...withKey(apiKey),
