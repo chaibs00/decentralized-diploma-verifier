@@ -17,7 +17,6 @@ import { SiteFooter } from "@/components/layout/SiteFooter";
 import { SiteHeader } from "@/components/layout/SiteHeader";
 import { LanguageProvider } from "@/components/providers/LanguageProvider";
 import { ThemeProvider, THEME_INIT_SCRIPT } from "@/components/providers/ThemeProvider";
-import { WalletProvider } from "@/components/providers/WalletProvider";
 
 function NotFoundComponent() {
   return (
@@ -84,7 +83,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "DiplomaChain – Decentralized Academic Credential Verification" },
+      { title: "DiplomaChain" },
       {
         name: "description",
         content:
@@ -144,7 +143,7 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <ThemeProvider>
         <LanguageProvider>
-          <WalletProvider>
+         
             <div className="flex min-h-screen flex-col">
               <SiteHeader />
               <main key={pathname} className="flex-1 reveal">
@@ -153,7 +152,7 @@ function RootComponent() {
               </main>
               <SiteFooter />
             </div>
-          </WalletProvider>
+          
         </LanguageProvider>
       </ThemeProvider>
     </QueryClientProvider>

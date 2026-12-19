@@ -2,7 +2,6 @@ import { Link } from "@tanstack/react-router";
 import { Menu, X } from "lucide-react";
 import { useState } from "react";
 
-import { ConnectWalletButton } from "@/components/layout/ConnectWalletButton";
 import { LanguageSwitcher } from "@/components/layout/LanguageSwitcher";
 import { Logo } from "@/components/layout/Logo";
 import { ThemeToggle } from "@/components/layout/ThemeToggle";
@@ -10,8 +9,8 @@ import { useI18n } from "@/components/providers/LanguageProvider";
 import { Button } from "@/components/ui/button";
 
 const linkBase =
-  "rounded-lg px-3 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground";
-const linkActive = "bg-accent text-accent-foreground";
+  "rounded-full px-4 py-2 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground";
+const linkActive = "bg-accent font-semibold text-accent-foreground hover:bg-accent";
 
 export function SiteHeader() {
   const { t } = useI18n();
@@ -30,51 +29,43 @@ export function SiteHeader() {
         {t.nav.home}
       </Link>
       <Link
-        to="/student-wallet"
+        to="/verify"
         className={linkBase}
         activeProps={{ className: linkActive }}
         onClick={close}
       >
-        {t.nav.student}
+        {t.nav.verify}
       </Link>
       <Link
-        to="/employer-portal"
+        to="/student"
         className={linkBase}
         activeProps={{ className: linkActive }}
         onClick={close}
       >
-        {t.nav.employer}
-      </Link>
-      <Link
-        to="/about"
-        className={linkBase}
-        activeProps={{ className: linkActive }}
-        onClick={close}
-      >
-        {t.nav.about}
+        {t.nav.graduate}
       </Link>
     </>
   );
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-card/90 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center gap-4 px-4 sm:px-6 lg:px-8">
+    // Transparent sticky wrapper: only the rounded bar is visible, floating above the page.
+    <header className="sticky top-0 z-40 px-4 pt-4 sm:px-6 lg:px-8">
+      <div className="mx-auto flex max-w-6xl items-center gap-3 rounded-full border bg-card/85 py-2 pr-2 pl-5 shadow-[0_12px_32px_-16px_rgba(15,23,42,0.25)] backdrop-blur-md">
         <Link to="/" aria-label="DiplomaChain" className="shrink-0" onClick={close}>
           <Logo />
         </Link>
-        <nav aria-label="Main" className="ml-4 hidden items-center gap-1 lg:flex">
+
+        <nav aria-label="Main" className="mx-auto hidden items-center gap-1 md:flex">
           {links}
         </nav>
-        <div className="ml-auto flex items-center gap-2 sm:gap-3">
+
+        <div className="ml-auto flex items-center gap-2 md:ml-0">
           <LanguageSwitcher />
           <ThemeToggle />
-          <div className="hidden sm:block">
-            <ConnectWalletButton />
-          </div>
           <Button
             variant="outline"
             size="icon"
-            className="lg:hidden"
+            className="rounded-full md:hidden"
             aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
             aria-expanded={open}
             onClick={() => setOpen((v) => !v)}
@@ -83,18 +74,14 @@ export function SiteHeader() {
           </Button>
         </div>
       </div>
+
       {open && (
-        <div className="reveal border-t bg-card lg:hidden">
-          <nav
-            aria-label="Mobile"
-            className="mx-auto flex max-w-7xl flex-col gap-1 px-4 py-3 sm:px-6"
-          >
-            {links}
-            <div className="pt-2 sm:hidden">
-              <ConnectWalletButton />
-            </div>
-          </nav>
-        </div>
+        <nav
+          aria-label="Mobile"
+          className="reveal mx-auto mt-2 flex max-w-6xl flex-col gap-1 rounded-2xl border bg-card p-2 shadow-lg md:hidden"
+        >
+          {links}
+        </nav>
       )}
     </header>
   );

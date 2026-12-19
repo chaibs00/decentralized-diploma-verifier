@@ -1,0 +1,128 @@
+/** Calls to the FastAPI backend. Base URL: VITE_API_URL, else http://localhost:8000. */
+const API_URL: string = import.meta.env["VITE_API_URL"] ?? "http://localhost:8000";
+
+export type VerifyResult = "valid" | "invalid" | "revoked";
+
+export interface VerifyResponse {
+  result: VerifyResult;
+  checks: {
+    signature: boolean;
+    onChain: boolean;
+    trustedIssuer: boolean;
+    notRevoked: boolean;
+  };
+  issuer: { address: string; name: string } | null;
+  issuedAt: string | null;
+}
+
+export interface CredentialDownload {
+  id: string;
+  jwt: string;
+  status: string;
+}
+
+/** status 0 = the backend could not be reached. */
+export class ApiError extends Error {
+  constructor(
+    message: string,
+    public readonly status: number,
+  ) {
+    super(message);
+  }
+}
+
+async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
+  let res: Response;
+  try {
+    res = await fetch(`${API_URL}${path}`, {
+      ...init,
+      headers: { "Content-Type": "application/json", ...init.headers },
+    });
+  } catch {
+    throw new ApiError("network", 0);
+  }
+  const body = (await res.json().catch(() => null)) as { detail?: unknown } | null;
+  if (!res.ok) {
+    const detail = body?.detail;
+    const message =
+      typeof detail === "string"
+        ? detail
+        : Array.isArray(detail) // FastAPI 422: a list of field errors
+          ? detail.map((d) => (d as { msg?: string }).msg ?? "").join("; ")
+          : `HTTP ${res.status}`;
+    throw new ApiError(message, res.status);
+  }
+  return body as T;
+}
+
+export const api = {
+  verify: (jwt: string) =>
+    request<VerifyResponse>("/verify", { method: "POST", body: JSON.stringify({ jwt }) }),
+  getCredential: (id: string) =>
+    request<CredentialDownload>(`/credentials/${encodeURIComponent(id)}`),
+};
+
+// ---------- University (admin) endpoints: need the API key in X-API-Key ----------
+
+export type CredentialStatus = "valid" | "revoked";
+
+/** One row of GET /credentials (the JWT is not included in the list). */
+export interface CredentialSummary {
+  id: string;
+  name: string;
+  degree: string;
+  field?: string;
+  graduationYear: number;
+  status: CredentialStatus;
+  issuedAt: string;
+  txHash?: string;
+}
+
+export interface IssueRequest {
+  name: string;
+  studentAddress: string;
+  degree: string;
+  field: string;
+  honors?: string;
+  graduationYear: number;
+}
+
+export interface IssueResponse extends CredentialSummary {
+  jwt: string;
+  hash: string;
+  txHash: string;
+}
+
+export interface RevokeResponse {
+  id: string;
+  status: CredentialStatus;
+  revokedAt: string;
+  revokeTxHash: string;
+}
+
+/** GET /issuer: who is logged in (the university behind this API key). */
+export interface IssuerInfo {
+  name: string;
+  address: string;
+  did: string;
+  trusted: boolean;
+  network?: string;
+}
+
+const withKey = (apiKey: string): RequestInit => ({ headers: { "X-API-Key": apiKey } });
+
+export const adminApi = {
+  list: (apiKey: string) => request<CredentialSummary[]>("/credentials", withKey(apiKey)),
+  issuer: (apiKey: string) => request<IssuerInfo>("/issuer", withKey(apiKey)),
+  issue: (apiKey: string, body: IssueRequest) =>
+    request<IssueResponse>("/credentials", {
+      ...withKey(apiKey),
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  revoke: (apiKey: string, id: string) =>
+    request<RevokeResponse>(`/credentials/${encodeURIComponent(id)}/revoke`, {
+      ...withKey(apiKey),
+      method: "POST",
+    }),
+};

@@ -35,7 +35,14 @@ services:
     volumes:
       - ./blockchain:/app
       - hardhat-node-modules:/app/node_modules
-    command: sh -c "npm install && npx hardhat node --hostname 0.0.0.0"
+    # command: sh -c "npm install && npx hardhat node --hostname 0.0.0.0"
+    command: >
+      sh -c "npm install && npx hardhat node --hostname 0.0.0.0 &
+      until curl -s -o /dev/null -X POST -H 'Content-Type: application/json'
+      --data '{\"jsonrpc\":\"2.0\",\"method\":\"eth_chainId\",\"params\":[],\"id\":1}'
+      http://127.0.0.1:8545; do echo 'Waiting for the Hardhat node...'; sleep 2; done;
+      npx hardhat run scripts/deploy.js --network localhost && echo 'Contracts deployed.';
+      wait"
     ports:
       - "8545:8545"
 
@@ -66,6 +73,8 @@ services:
     container_name: diploma-frontend 
     ports:
       - "5173:5173"
+    environment:
+      - CHOKIDAR_USEPOLLING=true
     volumes:
       - ./frontend:/app        # live code updates
       - /app/node_modules      # keep node_modules inside the container
