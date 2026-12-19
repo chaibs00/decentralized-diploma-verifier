@@ -77,6 +77,7 @@ def init_db() -> None:
     """Create the indexes (does nothing if they already exist)."""
     credentials.create_index("hash", unique=True)
     credentials.create_index([("issuedAt", DESCENDING)])
+    credentials.create_index("studentAddress")
 
 
 # ---------- Database functions ----------
@@ -93,6 +94,13 @@ def save_credential(record: dict) -> dict:
 def list_credentials() -> list[dict]:
     """All diplomas, newest first."""
     return [_to_record(d) for d in credentials.find().sort("issuedAt", DESCENDING)]
+
+
+@_handle_errors
+def list_by_student(student_address: str) -> list[dict]:
+    """Diplomas issued to one wallet address, newest first."""
+    cursor = credentials.find({"studentAddress": student_address}).sort("issuedAt", DESCENDING)
+    return [_to_record(d) for d in cursor]
 
 
 @_handle_errors
