@@ -60,6 +60,9 @@ export const api = {
     request<VerifyResponse>("/verify", { method: "POST", body: JSON.stringify({ jwt }) }),
   getCredential: (id: string) =>
     request<CredentialDownload>(`/credentials/${encodeURIComponent(id)}`),
+  /** GET /holders/{address}/credentials: the diplomas issued to a wallet address (public). */
+  holderCredentials: (address: string) =>
+    request<CredentialSummary[]>(`/holders/${encodeURIComponent(address)}/credentials`),
 };
 
 // ---------- University (admin) endpoints: need the API key in X-API-Key ----------
