@@ -1,8 +1,8 @@
 {
   "network": "sepolia",
   "chainId": 11155111,
-  "deployer": "0x94BD30ECf795d65b6437f78e7ef096545e657740",
-  "IssuerRegistry": "0x2371fBe6a3Ba3E09bbFF0D9B85DF1d2B17013bAA",
-  "DiplomaRegistry": "0x228A261267faCc1314f44DDA6ff179eCEA90Feb7",
-  "deployedAt": "2026-11-30T14:16:01.409Z"
+  "deployer": "0x8F0da8059E9cc82ca20e813a5E8EDaE1204381B5",
+  "IssuerRegistry": "0x174cc1eb4Dd38B98195e19B13494ca7CdF5b208B",
+  "DiplomaRegistry": "0x6D02C69F3B711781d714A8B39829F06844674616",
+  "deployedAt": "2026-12-20T15:12:28.331Z"
 }
