@@ -21,6 +21,7 @@ import { decodeDiploma, looksLikeJwt, type DiplomaClaims } from "@/lib/jwt";
 import { degreeLabel, honorsLabel } from "@/lib/labels";
 import { pageMeta } from "@/lib/seo";
 import { cn } from "@/lib/utils";
+import { verifyJwt } from "@/lib/verifyLocal";
 import { connectWallet, onAccountsChanged, shortAddress, WalletError, type WalletErrorKey } from "@/lib/wallet";
 
 export const Route = createFileRoute("/student")({
@@ -130,7 +131,7 @@ function StudentPage() {
     setBusy(true);
     try {
       const { jwt } = await api.getCredential(id);
-      const check = await api.verify(jwt);
+      const check = await verifyJwt(jwt);
       setOpened({ id, jwt, claims: looksLikeJwt(jwt) ? decodeDiploma(jwt) : null, check });
       window.scrollTo({ top: 0, behavior: "smooth" });
       return null;

@@ -125,6 +125,10 @@ export const en = {
     publicTitle: "Verification result",
     publicSubtitle: "This diploma was shared with you by link or QR code.",
     loading: "Verifying the diploma…",
+    via: {
+      blockchain: "Checked directly on the Ethereum blockchain (Sepolia), without going through the university.",
+      backend: "Checked by the university's verification service.",
+    },
     errors: {
       empty: "Please provide a diploma first.",
       notFound: "No diploma was found with this link or ID.",
@@ -394,6 +398,10 @@ export const fr: Dict = {
     publicTitle: "Résultat de la vérification",
     publicSubtitle: "Ce diplôme vous a été partagé par lien ou QR code.",
     loading: "Vérification du diplôme…",
+    via: {
+      blockchain: "Vérifié directement sur la blockchain Ethereum (Sepolia), sans passer par l'université.",
+      backend: "Vérifié par le service de vérification de l'université.",
+    },
     errors: {
       empty: "Veuillez d'abord fournir un diplôme.",
       notFound: "Aucun diplôme ne correspond à ce lien ou à cet identifiant.",

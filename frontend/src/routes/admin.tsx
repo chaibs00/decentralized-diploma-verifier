@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowLeft, Building2, Check, Copy, Plus, Search, ShieldCheck, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Building2, Check, Copy, ExternalLink, Plus, Search, ShieldCheck, TriangleAlert } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 
 import { useI18n } from "@/components/providers/LanguageProvider";
@@ -15,6 +15,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
 import { adminApi, ApiError, type CredentialSummary, type IssueResponse, type IssuerInfo } from "@/lib/api";
+import { addressUrl, txUrl } from "@/lib/chain";
 import { DEGREE_CODES, HONORS_CODES, degreeCode, degreeLabel } from "@/lib/labels";
 import { pageMeta } from "@/lib/seo";
 import { cn } from "@/lib/utils";
@@ -287,6 +288,15 @@ function Dashboard({ apiKey, onLogout }: { apiKey: string; onLogout: () => void 
                 {issuer.trusted ? a.issuer.trusted : a.issuer.notTrusted}
               </span>
               <span className="font-mono break-all">{issuer.did}</span>
+              <a
+                href={addressUrl(issuer.address)}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center gap-1 font-semibold text-brand-ink hover:underline"
+              >
+                Etherscan
+                <ExternalLink className="size-3.5" aria-hidden="true" />
+              </a>
               {issuer.network && (
                 <span>
                   {a.issuer.network} : {issuer.network}
@@ -665,7 +675,17 @@ function Success({
         </div>
         <div className="flex justify-between gap-4">
           <dt className="text-muted-foreground">{a.successTx}</dt>
-          <dd className="min-w-0 font-mono break-all">{issued.txHash}</dd>
+          <dd className="min-w-0 font-mono break-all">
+            <a
+              href={txUrl(issued.txHash)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 text-brand-ink underline-offset-2 hover:underline"
+            >
+              {issued.txHash}
+              <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
+            </a>
+          </dd>
         </div>
       </dl>
       <label htmlFor="s-link" className="mt-5 block text-left text-[13px] font-semibold">

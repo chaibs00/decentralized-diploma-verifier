@@ -13,6 +13,8 @@ export interface VerifyResponse {
   };
   issuer: { address: string; name: string } | null;
   issuedAt: string | null;
+  /** Who checked: the browser directly on Ethereum, or the backend (fallback). */
+  via?: "blockchain" | "backend";
 }
 
 export interface CredentialDownload {
