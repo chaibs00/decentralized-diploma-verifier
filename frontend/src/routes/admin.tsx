@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowLeft, Building2, Check, Copy, ExternalLink, Plus, Search, ShieldCheck, TriangleAlert } from "lucide-react";
+import { ArrowLeft, Building2, Check, Copy, ExternalLink, Plus, Search, ShieldCheck, TriangleAlert, Wallet } from "lucide-react";
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 
 import { useI18n } from "@/components/providers/LanguageProvider";
@@ -14,11 +14,12 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
 import { Button } from "@/components/ui/button";
-import { adminApi, ApiError, type CredentialSummary, type IssueResponse, type IssuerInfo } from "@/lib/api";
+import { adminApi, ApiError, authApi, type CredentialSummary, type IssueResponse, type IssuerInfo } from "@/lib/api";
 import { addressUrl, txUrl } from "@/lib/chain";
 import { DEGREE_CODES, HONORS_CODES, degreeCode, degreeLabel } from "@/lib/labels";
 import { pageMeta } from "@/lib/seo";
 import { cn } from "@/lib/utils";
+import { connectWallet, signMessage, WalletError, type WalletErrorKey } from "@/lib/wallet";
 
 export const Route = createFileRoute("/admin")({
   head: () => ({
@@ -31,6 +32,7 @@ export const Route = createFileRoute("/admin")({
   component: AdminPage,
 });
 
+// The API key, or "Bearer <token>" after a MetaMask sign-in
 const KEY_STORAGE = "diplomachain-admin-key";
 const container = "mx-auto max-w-6xl px-4 sm:px-6 lg:px-8";
 const card = "rounded-2xl border bg-card";
@@ -38,7 +40,7 @@ const inputCls =
   "mt-2 h-12 w-full rounded-xl border border-input bg-background px-3.5 text-[15px] outline-none focus-visible:ring-2 focus-visible:ring-ring";
 
 type View = "list" | "form" | "success";
-type ErrorKey = "badKey" | "network" | "invalidAddress" | "required" | "generic";
+type ErrorKey = "badKey" | "notUniversity" | "network" | "invalidAddress" | "required" | "generic";
 
 function toErrorKey(e: unknown): ErrorKey {
   if (e instanceof ApiError) {
@@ -89,10 +91,32 @@ function AdminPage() {
 /* ---------------------------------- Login ---------------------------------- */
 
 function Login({ onLogin }: { onLogin: (key: string) => void }) {
-  const a = useI18n().t.admin;
+  const { t } = useI18n();
+  const a = t.admin;
   const [key, setKey] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<ErrorKey | null>(null);
+  const [walletError, setWalletError] = useState<WalletErrorKey | null>(null);
+
+  // MetaMask: connect, sign the backend's message, get a session token
+  const walletLogin = async () => {
+    setError(null);
+    setWalletError(null);
+    setBusy(true);
+    try {
+      const address = await connectWallet();
+      const { message } = await authApi.nonce(address);
+      const signature = await signMessage(address, message);
+      const { token } = await authApi.login(address, signature);
+      onLogin(`Bearer ${token}`);
+    } catch (err) {
+      if (err instanceof WalletError) setWalletError(err.key);
+      else if (err instanceof ApiError && err.status === 403) setError("notUniversity");
+      else setError(toErrorKey(err));
+    } finally {
+      setBusy(false);
+    }
+  };
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
@@ -116,7 +140,21 @@ function Login({ onLogin }: { onLogin: (key: string) => void }) {
       </span>
       <h1 className="mt-5 font-display text-3xl font-extrabold tracking-tight">{a.title}</h1>
       <p className="mt-2 leading-relaxed text-muted-foreground">{a.loginDesc}</p>
-      <label htmlFor="a-key" className="mt-6 block text-sm font-semibold">
+
+      <Button type="button" size="lg" className="mt-6 w-full" disabled={busy} onClick={() => void walletLogin()}>
+        <Wallet aria-hidden="true" />
+        {busy ? a.walletSigning : a.walletLogin}
+      </Button>
+      <p className="mt-2.5 text-[13px] text-muted-foreground">{a.walletNote}</p>
+      {walletError && <ErrorBox>{t.graduate.walletErrors[walletError]}</ErrorBox>}
+
+      <div className="my-6 flex items-center gap-3 text-[13px] text-muted-foreground">
+        <span className="h-px flex-1 bg-border" />
+        {a.or}
+        <span className="h-px flex-1 bg-border" />
+      </div>
+
+      <label htmlFor="a-key" className="block text-sm font-semibold">
         {a.keyLabel}
       </label>
       <input
@@ -128,7 +166,7 @@ function Login({ onLogin }: { onLogin: (key: string) => void }) {
         className={inputCls}
       />
       {error && <ErrorBox>{a.errors[error]}</ErrorBox>}
-      <Button type="submit" size="lg" className="mt-5 w-full" disabled={busy}>
+      <Button type="submit" size="lg" variant="outline" className="mt-5 w-full" disabled={busy}>
         {busy ? a.signingIn : a.login}
       </Button>
       <p className="mt-3.5 text-[13px] text-muted-foreground">{a.keyNote}</p>

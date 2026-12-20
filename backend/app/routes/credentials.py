@@ -3,7 +3,8 @@ Routes for /credentials: issue, list, download and revoke diplomas.
 
 All routes use the real flows (VC + blockchain + MongoDB) from
 app/services/diplomas.py. Errors are turned into HTTP responses by
-app/errors.py.
+app/errors.py. Admin routes accept the API key or a wallet sign-in
+(see app/security.py).
 """
 
 from fastapi import APIRouter, Depends, status
@@ -15,7 +16,7 @@ from app.models import (
     DiplomaSummary,
     RevokeResponse,
 )
-from app.security import require_api_key
+from app.security import require_admin
 from app.services import diplomas
 from app.services.diplomas import DiplomaNotFound
 
@@ -26,7 +27,7 @@ router = APIRouter(prefix="/credentials", tags=["Credentials"])
     "",
     response_model=DiplomaResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_api_key)],
+    dependencies=[Depends(require_admin)],
     summary="Issue a diploma (admin)",
 )
 def issue_diploma(data: DiplomaCreate):
@@ -36,7 +37,7 @@ def issue_diploma(data: DiplomaCreate):
 @router.get(
     "",
     response_model=list[DiplomaSummary],
-    dependencies=[Depends(require_api_key)],
+    dependencies=[Depends(require_admin)],
     summary="List all diplomas (admin)",
 )
 def list_diplomas():
@@ -58,7 +59,7 @@ def download_diploma(diploma_id: str):
 @router.post(
     "/{diploma_id}/revoke",
     response_model=RevokeResponse,
-    dependencies=[Depends(require_api_key)],
+    dependencies=[Depends(require_admin)],
     summary="Revoke a diploma (admin)",
 )
 def revoke_diploma(diploma_id: str):

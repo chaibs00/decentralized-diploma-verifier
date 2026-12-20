@@ -1,9 +1,12 @@
 /**
- * MetaMask connection for the Graduate space (EIP-1193 provider in window.ethereum).
+ * MetaMask connection (EIP-1193 provider in window.ethereum).
  *
- * Only reads the account address: no transaction, no signature, no gas.
+ * Graduate space: only reads the account address.
+ * University space: also signs a sign-in message (free: no transaction, no gas).
  * The network does not matter here: an address is the same on every network.
  */
+
+import { hexlify, toUtf8Bytes } from "ethers";
 
 interface Eip1193Provider {
   request(args: { method: string; params?: unknown[] }): Promise<unknown>;
@@ -34,6 +37,15 @@ function firstAccount(accounts: unknown): string | null {
   return Array.isArray(accounts) && typeof accounts[0] === "string" ? accounts[0] : null;
 }
 
+/** MetaMask error → our error. */
+function toWalletError(e: unknown): WalletError {
+  if (e instanceof WalletError) return e;
+  const code = (e as { code?: number }).code;
+  if (code === 4001) return new WalletError("rejected"); // the user clicked "Cancel"
+  if (code === -32002) return new WalletError("pending"); // a MetaMask popup is already open
+  return new WalletError("generic");
+}
+
 /** Opens the MetaMask popup and returns the selected address. */
 export async function connectWallet(): Promise<string> {
   const eth = getProvider();
@@ -43,11 +55,20 @@ export async function connectWallet(): Promise<string> {
     if (!account) throw new WalletError("generic");
     return account;
   } catch (e) {
-    if (e instanceof WalletError) throw e;
-    const code = (e as { code?: number }).code;
-    if (code === 4001) throw new WalletError("rejected"); // the user clicked "Cancel"
-    if (code === -32002) throw new WalletError("pending"); // a MetaMask popup is already open
-    throw new WalletError("generic");
+    throw toWalletError(e);
+  }
+}
+
+/** Asks MetaMask to sign a text message (personal_sign). Returns the signature "0x…". */
+export async function signMessage(address: string, message: string): Promise<string> {
+  const eth = getProvider();
+  if (!eth) throw new WalletError("noWallet");
+  try {
+    const signature = await eth.request({ method: "personal_sign", params: [hexlify(toUtf8Bytes(message)), address] });
+    if (typeof signature !== "string") throw new WalletError("generic");
+    return signature;
+  } catch (e) {
+    throw toWalletError(e);
   }
 }
 

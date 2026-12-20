@@ -17,7 +17,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app import db
 from app.config import settings
 from app.errors import register_exception_handlers
-from app.routes import blockchain, credentials, holders, issuer, verify
+from app.routes import auth_routes, blockchain, credentials, holders, issuer, verify
 
 
 @asynccontextmanager
@@ -54,6 +54,7 @@ app.include_router(verify.router)
 app.include_router(blockchain.router)
 app.include_router(issuer.router)
 app.include_router(holders.router)
+app.include_router(auth_routes.router)
 
 
 @app.get("/health", tags=["Health"], summary="Check that the server and database are running")
