@@ -9,6 +9,8 @@ In both, the database is updated only after the blockchain step succeeds.
 from datetime import datetime, timezone
 from typing import Optional
 
+from web3 import Web3
+
 from app import db
 from app.models import DiplomaCreate
 from app.services import blockchain, vc
@@ -53,6 +55,11 @@ def issue_diploma(data: DiplomaCreate) -> dict:
 
 def list_diplomas() -> list[dict]:
     return db.list_credentials()
+
+
+def list_student_diplomas(student_address: str) -> list[dict]:
+    """Diplomas of one graduate. MetaMask sends the address in lowercase, so normalize it first."""
+    return db.list_by_student(Web3.to_checksum_address(student_address))
 
 
 def get_diploma(credential_id: str) -> Optional[dict]:

@@ -10,6 +10,7 @@ from datetime import date, datetime
 from typing import Literal, Optional
 
 from pydantic import BaseModel, Field, field_validator
+from web3 import Web3
 
 # An Ethereum address: "0x" followed by 40 hexadecimal characters
 ETH_ADDRESS_PATTERN = r"^0x[a-fA-F0-9]{40}$"
@@ -40,6 +41,12 @@ class DiplomaCreate(BaseModel):
         if not 2000 <= year <= max_year:
             raise ValueError(f"must be between 2000 and {max_year}")
         return year
+
+    @field_validator("studentAddress")
+    @classmethod
+    def checksum_address(cls, address: str) -> str:
+        # Always store the address in the same format (checksum), whatever the case typed
+        return Web3.to_checksum_address(address)
 
 
 # ---------- Outputs ----------

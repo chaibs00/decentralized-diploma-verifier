@@ -1,13 +1,14 @@
-import { Check, RotateCcw, TriangleAlert, X } from "lucide-react";
+import { Check, ExternalLink, RotateCcw, TriangleAlert, X } from "lucide-react";
 
 import { useI18n } from "@/components/providers/LanguageProvider";
 import { Button } from "@/components/ui/button";
 import type { VerifyResponse, VerifyResult } from "@/lib/api";
+import { addressUrl } from "@/lib/chain";
 import type { DiplomaClaims } from "@/lib/jwt";
 import { degreeLabel, honorsLabel } from "@/lib/labels";
 import { cn } from "@/lib/utils";
 
-/** What the result screen shows: the backend's answer + the fields read from the JWT. */
+/** What the result screen shows: the verification answer + the fields read from the JWT. */
 export type Outcome = { response: VerifyResponse; claims: DiplomaClaims | null };
 
 const card = "rounded-2xl border bg-card p-6 sm:p-7";
@@ -39,9 +40,10 @@ export function ResultView({ outcome, onReset }: { outcome: Outcome; onReset: ()
     [v.fields.year, c?.graduationYear != null ? String(c.graduationYear) : null],
     [v.fields.university, r.issuer?.name ?? null],
   ];
-  const tech: [string, string | null][] = [
+  // [label, value, Etherscan link]
+  const tech: [string, string | null, string?][] = [
     [v.tech.issuerDid, c?.issuerDid ?? null],
-    [v.tech.issuerAddress, r.issuer?.address ?? null],
+    [v.tech.issuerAddress, r.issuer?.address ?? null, r.issuer ? addressUrl(r.issuer.address) : undefined],
     [v.tech.holderDid, c?.holderDid ?? null],
     [v.tech.credentialId, c?.credentialId ?? null],
     [v.tech.issuedAt, r.issuedAt ? formatDate(r.issuedAt) : null],
@@ -59,6 +61,7 @@ export function ResultView({ outcome, onReset }: { outcome: Outcome; onReset: ()
         <div>
           <p className="font-display text-2xl font-extrabold">{text.title}</p>
           <p className="mt-1.5 leading-relaxed">{text.desc}</p>
+          {r.via && <p className="mt-2 text-[13px] opacity-80">{v.via[r.via]}</p>}
         </div>
       </div>
 
@@ -108,10 +111,24 @@ export function ResultView({ outcome, onReset }: { outcome: Outcome; onReset: ()
       <details className={cn(card, "mt-6 py-4")}>
         <summary className="cursor-pointer font-semibold">{v.techTitle}</summary>
         <dl className="mt-3.5 space-y-2.5 text-[13px]">
-          {tech.map(([label, value]) => (
+          {tech.map(([label, value, href]) => (
             <div key={label} className="flex flex-wrap gap-x-4 gap-y-0.5">
               <dt className="w-48 text-muted-foreground">{label}</dt>
-              <dd className="min-w-0 font-mono break-all">{value ?? "—"}</dd>
+              <dd className="min-w-0 font-mono break-all">
+                {value && href ? (
+                  <a
+                    href={href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="inline-flex items-center gap-1 text-brand-ink underline-offset-2 hover:underline"
+                  >
+                    {value}
+                    <ExternalLink className="size-3.5 shrink-0" aria-hidden="true" />
+                  </a>
+                ) : (
+                  (value ?? "—")
+                )}
+              </dd>
             </div>
           ))}
         </dl>

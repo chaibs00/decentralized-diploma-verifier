@@ -13,6 +13,8 @@ export interface VerifyResponse {
   };
   issuer: { address: string; name: string } | null;
   issuedAt: string | null;
+  /** Who checked: the browser directly on Ethereum, or the backend (fallback). */
+  via?: "blockchain" | "backend";
 }
 
 export interface CredentialDownload {
@@ -60,9 +62,13 @@ export const api = {
     request<VerifyResponse>("/verify", { method: "POST", body: JSON.stringify({ jwt }) }),
   getCredential: (id: string) =>
     request<CredentialDownload>(`/credentials/${encodeURIComponent(id)}`),
+  /** GET /holders/{address}/credentials: the diplomas issued to a wallet address (public). */
+  holderCredentials: (address: string) =>
+    request<CredentialSummary[]>(`/holders/${encodeURIComponent(address)}/credentials`),
 };
 
-// ---------- University (admin) endpoints: need the API key in X-API-Key ----------
+// ---------- University (admin) endpoints ----------
+// `auth` is either the API key (sent as X-API-Key) or "Bearer <token>" after a MetaMask sign-in.
 
 export type CredentialStatus = "valid" | "revoked";
 
@@ -109,7 +115,23 @@ export interface IssuerInfo {
   network?: string;
 }
 
-const withKey = (apiKey: string): RequestInit => ({ headers: { "X-API-Key": apiKey } });
+const withKey = (auth: string): RequestInit => ({
+  headers: auth.startsWith("Bearer ") ? { Authorization: auth } : { "X-API-Key": auth },
+});
+
+/** University sign-in with MetaMask: get a message, sign it, exchange it for a session token. */
+export interface LoginResponse {
+  token: string;
+  address: string;
+  expiresAt: string;
+}
+
+export const authApi = {
+  nonce: (address: string) =>
+    request<{ message: string }>(`/auth/nonce?address=${encodeURIComponent(address)}`),
+  login: (address: string, signature: string) =>
+    request<LoginResponse>("/auth/login", { method: "POST", body: JSON.stringify({ address, signature }) }),
+};
 
 export const adminApi = {
   list: (apiKey: string) => request<CredentialSummary[]>("/credentials", withKey(apiKey)),

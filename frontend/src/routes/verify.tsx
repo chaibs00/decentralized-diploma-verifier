@@ -9,6 +9,7 @@ import { api, ApiError } from "@/lib/api";
 import { decodeDiploma, looksLikeJwt } from "@/lib/jwt";
 import { pageMeta } from "@/lib/seo";
 import { cn } from "@/lib/utils";
+import { verifyJwt } from "@/lib/verifyLocal";
 
 export const Route = createFileRoute("/verify")({
   head: () => ({
@@ -83,7 +84,7 @@ function VerifyPage() {
       if (!looksLikeJwt(token)) return setError("unreadable");
 
       setBusy(true);
-      const response = await api.verify(token);
+      const response = await verifyJwt(token);
       setOutcome({ response, claims: decodeDiploma(token) });
       window.scrollTo({ top: 0, behavior: "smooth" });
     } catch (e) {

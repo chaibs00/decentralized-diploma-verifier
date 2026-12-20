@@ -1,5 +1,5 @@
 """
-Route for /issuer: the university behind the API key.
+Route for /issuer: the signed-in university (API key or wallet).
 
 Used by the frontend's University space to show the university card
 (name, DID, recognised or not, network).
@@ -9,7 +9,7 @@ from fastapi import APIRouter, Depends
 from pydantic import BaseModel
 
 from app.config import settings
-from app.security import require_api_key
+from app.security import require_admin
 from app.services import blockchain, identity
 
 router = APIRouter(prefix="/issuer", tags=["Issuer"])
@@ -29,8 +29,8 @@ class IssuerInfo(BaseModel):
 @router.get(
     "",
     response_model=IssuerInfo,
-    dependencies=[Depends(require_api_key)],
-    summary="Get the university behind this API key (admin)",
+    dependencies=[Depends(require_admin)],
+    summary="Get the signed-in university (admin)",
 )
 def get_issuer():
     address = identity.get_university_account().address

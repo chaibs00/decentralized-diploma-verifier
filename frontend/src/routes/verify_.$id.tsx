@@ -8,6 +8,7 @@ import { ResultView, type Outcome } from "@/components/verify/ResultView";
 import { api, ApiError } from "@/lib/api";
 import { decodeDiploma } from "@/lib/jwt";
 import { pageMeta } from "@/lib/seo";
+import { verifyJwt } from "@/lib/verifyLocal";
 
 // "verify_" (with the underscore) makes /verify/<id> its own page, not a child of /verify.
 export const Route = createFileRoute("/verify_/$id")({
@@ -30,7 +31,7 @@ function PublicResultPage() {
   const [outcome, setOutcome] = useState<Outcome | null>(null);
   const [error, setError] = useState<ErrorKey | null>(null);
 
-  // Runs in the browser only: fetch the diploma by its ID, then ask the backend to verify it.
+  // Runs in the browser only: fetch the diploma by its ID, then verify it on the blockchain.
   useEffect(() => {
     let cancelled = false;
     setOutcome(null);
@@ -38,7 +39,7 @@ function PublicResultPage() {
     void (async () => {
       try {
         const { jwt } = await api.getCredential(id);
-        const response = await api.verify(jwt);
+        const response = await verifyJwt(jwt);
         if (!cancelled) setOutcome({ response, claims: decodeDiploma(jwt) });
       } catch (e) {
         if (cancelled) return;

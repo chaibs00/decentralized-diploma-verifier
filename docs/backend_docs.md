@@ -2,7 +2,7 @@
 
 University backend, built by P2 (backend), of the **Decentralized Diploma Verification System**.
 
-> **Status:** the backend is still in progress. Until it's ready, build the frontend against the example JSON responses in the API endpoints section. Field names and shapes won't change.
+> **Status:** the backend is complete and runs on **Sepolia** (local Hardhat is still available as a fallback). The examples below match the real responses.
 
 # Role
 
@@ -14,7 +14,8 @@ The backend is the university's server. It:
 - records the VC's hash on **Ethereum** (`DiplomaRegistry` contract)
 - stores the university's records in **MongoDB**
 - handles **revocation** (database + on-chain)
-- exposes a **REST API** for the frontend (admin page)
+- exposes a **REST API** for the frontend (university page, graduate page)
+- lets the university sign in with its **API key** or its **MetaMask wallet**
 
 It is the only part of the system that holds the university's private key.
 
@@ -27,9 +28,10 @@ It is the only part of the system that holds the university's private key.
 | Python + FastAPI | REST API |
 | Pydantic | Validate diploma data |
 | Web3.py (+ eth-account) | Connect to Ethereum, manage the university's key |
-| PyJWT | Sign the VC as a JWT (ES256K) |
+| eth-keys | Sign the VC as a JWT (ES256K) |
 | MongoDB | Store university records |
-| Docker / Docker Compose | Run the backend, MongoDB and the local blockchain |
+| Docker / Docker Compose | Run the backend, MongoDB, the frontend and (optionally) the local blockchain |
+| Alchemy | Sepolia node (RPC) |
 
 <br>
 
@@ -43,20 +45,30 @@ backend/
 │   ├── __init__.py
 │   ├── main.py              # FastAPI app, includes the routers
 │   ├── config.py            # reads .env
-│   ├── db.py                # MongoDB connection
+│   ├── db.py                # MongoDB connection and indexes
+│   ├── errors.py            # turns our errors into HTTP responses
+│   ├── security.py          # admin access: API key or wallet session
 │   ├── models/
 │   │   ├── __init__.py
-│   │   └── diploma.py       # Pydantic models (DiplomaCreate, DiplomaRecord)
+│   │   ├── diploma.py       # Pydantic models (DiplomaCreate, DiplomaSummary...)
+│   │   └── verify.py        # Pydantic models for /verify
 │   ├── services/
 │   │   ├── __init__.py
+│   │   ├── auth.py          # wallet sign-in: nonce, signature check, sessions
 │   │   ├── blockchain.py    # Web3.py: anchor, revoke, verify
-│   │   └── vc.py            # build + sign the VC (JWT)
+│   │   ├── diplomas.py      # issue / list / revoke flows
+│   │   ├── identity.py      # university address and DID
+│   │   ├── vc.py            # build + sign the VC (JWT)
+│   │   └── verification.py  # the 4 checks of /verify
 │   └── routes/
 │       ├── __init__.py
-│       └── credentials.py   # /credentials endpoints
-├── tests/
-│   └── __init__.py
-├── .dockerignore                   
+│       ├── auth.py          # /auth endpoints (wallet sign-in)
+│       ├── blockchain.py    # /blockchain endpoints (connection status)
+│       ├── credentials.py   # /credentials endpoints
+│       ├── holders.py       # /holders endpoints (graduate's diplomas)
+│       ├── issuer.py        # /issuer endpoint (university card)
+│       └── verify.py        # /verify endpoint
+├── .dockerignore
 ├── .env.example
 ├── Dockerfile
 ├── README.md
@@ -90,6 +102,7 @@ Your backend is **the university's server**. It's the only part with the univers
 
 - This is a staff member at ENSA's administration office.
 - They use the **admin page** (built by P3, frontend).
+- They sign in with the **university's MetaMask wallet** (or the API key).
 - They do three things , all go throught the **backend (P2)** :
     - **Issue** a diploma: fill in a form (Sara's name, degree, year...) and click "Issue"
     - **List** all the diplomas issued so far
@@ -152,7 +165,7 @@ Your backend has 4 flows:
 </div>
 
 - Endpoint: `GET /credentials/{id}` (public)
-- The graduate connects MetaMask; the wallet page finds her diplomas with `GET /credentials?studentAddress=<her address>`
+- The graduate connects MetaMask; the wallet page finds her diplomas with `GET /holders/<her address>/credentials`
 - The wallet then asks for the diploma by its ID
 - The backend finds it in MongoDB and returns the signed JWT (`404` if not found)
 - The wallet keeps it in the browser
@@ -196,7 +209,7 @@ Your backend has 4 flows:
 5. `IssuerRegistry.isTrustedIssuer(issuer)` and `getIssuerName(issuer)`
 6. `valid` if all pass, `revoked` if only `revoked` is true, `invalid` otherwise
 
-> **To agree on:** `did-jwt-vc` resolves `did:ethr:sepolia:...` through the Sepolia DID registry, which doesn't exist on a local chain. Simpler option: decode the JWT, recover the signer address and compare it to the on-chain `issuer`.
+> **Done in the frontend** (`src/lib/verifyLocal.ts`, with ethers): the signer's address is recovered from the JWT signature (ES256K over SHA-256 of `header.payload`) and compared with the address in the `iss` DID. No DID registry is needed. If Sepolia can't be reached, the frontend falls back to `POST /verify`.
 
 
 <br>
@@ -211,10 +224,11 @@ The backend uses two contracts. Their ABI files and addresses are in `blockchain
 
 | Environment | Network | chainId | RPC |
 |---|---|---|---|
-| Local dev | Hardhat | `31337` | `http://localhost:8545` |
-| Demo | Sepolia | `11155111` | Alchemy / Infura |
+| Local dev (fallback) | Hardhat | `31337` | `http://localhost:8545` |
+| Demo (default) | Sepolia | `11155111` | Alchemy (backend), public node (frontend) |
 
-> To confirm with P1 (blockchain): which network the demo uses.
+- Contracts on Sepolia: `blockchain/deployments/sepolia.json`, explorer: https://sepolia.etherscan.io
+- To switch back to Hardhat: `NETWORK=localhost`, the Hardhat key, and `docker compose --profile local up -d`
 
 ### `DiplomaRegistry`
 
@@ -394,6 +408,9 @@ It stores the form data, the signed JWT and the hash together, plus the status a
 |---|---|---|
 | `hash` | unique | Never two diplomas with the same hash |
 | `issuedAt` | descending | Fast list, newest first |
+| `studentAddress` | normal | Fast search of a graduate's diplomas |
+
+> `studentAddress` is always saved in **checksum format** (mixed case). MetaMask gives addresses in lowercase, so the backend converts every address to this one format before saving or searching.
 
 <br>
 
@@ -412,13 +429,19 @@ It stores the form data, the signed JWT and the hash together, plus the status a
 |---|---|---|---|---|
 | 1 | `POST` | `/credentials` | Issue a diploma | Admin |
 | 2 | `GET` | `/credentials` | List diplomas | Admin |
-| 3b | `GET` | `/credentials?studentAddress=0x...` | A graduate's diplomas (wallet page) | Public |
+| 3b | `GET` | `/holders/{address}/credentials` | A graduate's diplomas (wallet page) | Public |
 | 3 | `GET` | `/credentials/{id}` | Download a diploma | Public |
 | 4 | `POST` | `/credentials/{id}/revoke` | Revoke a diploma | Admin |
 | 5 | `POST` | `/verify` | Verify a diploma (optional) | Public |
+| 6 | `GET` | `/auth/nonce?address=0x...` | Get a message to sign (wallet sign-in) | Public |
+| 7 | `POST` | `/auth/login` | Sign in with the signed message | Public |
+| 8 | `GET` | `/issuer` | The signed-in university (name, DID, trusted, network) | Admin |
+| — | `GET` | `/blockchain/status` | Network, chain ID and contract status | Public |
 | — | `GET` | `/health` | Check that the server is running | Public |
 
-**Admin** endpoints need the header `X-API-Key: <key>`. Without it, or with a wrong key, they return `401`. Ask P2 (backend) for the dev key.
+**Admin** endpoints accept **one of two** headers. Without one, or with a wrong one, they return `401`:
+- `X-API-Key: <key>` (ask P2 (backend) for the dev key)
+- `Authorization: Bearer <token>`, with the token from a wallet sign-in (`/auth/login`)
 
 <br>
 
@@ -459,7 +482,7 @@ It stores the form data, the signed JWT and the hash together, plus the status a
 
 | Code | When |
 |---|---|
-| `401` | Missing or wrong API key |
+| `401` | Not signed in (missing or wrong API key / token) |
 | `422` | Invalid data (missing field, wrong address, wrong year...) |
 | `409` | The hash is already anchored on-chain |
 | `503` | The blockchain is unreachable |
@@ -497,19 +520,20 @@ It stores the form data, the signed JWT and the hash together, plus the status a
 
 <br>
 
-### 3b. `GET /credentials?studentAddress=0x...` — A graduate's diplomas
+### 3b. `GET /holders/{address}/credentials` — A graduate's diplomas
 
-**Description:** lists the diplomas of one graduate, so the wallet page can find her diploma IDs after she connects MetaMask. The JWT isn't included.
+**Description:** lists the diplomas of one graduate, newest first, so the wallet page can show them after she connects MetaMask. The JWT isn't included: the page downloads it with `GET /credentials/{id}` when she opens one.
 
 **Access:** Public
 
-**Query parameter:** `studentAddress`, the graduate's Ethereum address
+**Path parameter:** `address`, the graduate's Ethereum address (any letter case: lowercase from MetaMask works)
 
 **Response:** `200 OK` (empty list if none)
 ```json
 [
   {
     "id": "65f1a...",
+    "name": "Sara Alami",
     "degree": "Engineering degree",
     "graduationYear": 2026,
     "status": "valid",
@@ -627,6 +651,74 @@ An invalid diploma is **not** an error: the endpoint still returns `200`, with `
 
 <br>
 
+### 6. `GET /auth/nonce` — Message to sign (wallet sign-in)
+
+**Description:** first step of the university's wallet sign-in. Returns a one-time message (with a random nonce) that the university signs in MetaMask. Signing is free: no transaction, no gas. The message is valid for 5 minutes and works only once.
+
+**Access:** Public
+
+**Query parameter:** `address`, the wallet's address
+
+**Response:** `200 OK`
+```json
+{ "message": "DiplomaChain - University sign-in\n\n...\nAddress: 0x8F0d...\nNonce: 3f9a...\nIssued at: 2026-12-20 15:00:00 UTC" }
+```
+
+**Errors:**
+
+| Code | When |
+|---|---|
+| `422` | Invalid address |
+
+<br>
+
+### 7. `POST /auth/login` — Sign in with a wallet
+
+**Description:** checks the signed message: the signature must come from that address, the address must be this backend's university, and it must be a trusted issuer on-chain. Returns a session token (valid 8 hours, lost if the backend restarts).
+
+**Access:** Public
+
+**Request body:**
+```json
+{ "address": "0x8F0d...", "signature": "0x5c1e...1b" }
+```
+
+**Response:** `200 OK`
+```json
+{ "token": "q8Zr...", "address": "0x8F0d...", "expiresAt": "2026-12-20T23:00:00Z" }
+```
+
+The frontend then sends `Authorization: Bearer <token>` on the admin endpoints.
+
+**Errors:**
+
+| Code | When |
+|---|---|
+| `401` | No valid message for this address (expired or already used), or the signature doesn't match |
+| `403` | The wallet isn't the university's recognised wallet |
+| `422` | Invalid address or signature format |
+
+<br>
+
+### 8. `GET /issuer` — The signed-in university
+
+**Description:** returns the university behind the API key or the wallet session, for the university card on the admin page.
+
+**Access:** Admin
+
+**Response:** `200 OK`
+```json
+{
+  "name": "ENSA",
+  "address": "0x8F0d...",
+  "did": "did:ethr:sepolia:0x8F0d...",
+  "trusted": true,
+  "network": "Sepolia"
+}
+```
+
+<br>
+
 ### `GET /health` — Health check
 
 **Description:** checks that the server is running.
@@ -665,7 +757,8 @@ The frontend shows the `detail` message to the user.
 | Code | Name | Meaning | Example `detail` |
 |---|---|---|---|
 | `400` | Bad Request | The action isn't possible in the current state | `"Diploma already revoked"` |
-| `401` | Unauthorized | Missing or wrong API key | `"Invalid API key"` |
+| `401` | Unauthorized | Not signed in (API key or wallet session) | `"Sign in with the API key or the university's wallet"` |
+| `403` | Forbidden | The wallet isn't the university's | `"This wallet is not the university's recognised wallet"` |
 | `404` | Not Found | The diploma doesn't exist | `"Diploma not found"` |
 | `409` | Conflict | The diploma is already on the blockchain | `"Diploma already anchored"` |
 | `422` | Unprocessable Entity | Invalid input data | *(list of fields, see below)* |
@@ -726,7 +819,7 @@ Security answers two questions:
 | Variable | Content | Risk if leaked |
 |---|---|---|
 | `UNIVERSITY_PRIVATE_KEY` | The university's Ethereum private key | Fake diplomas issued in the university's name |
-| `API_KEY` | Key for the admin endpoints | Anyone could issue or revoke diplomas |
+| `API_KEY` | Key for the admin endpoints (second sign-in way) | Anyone could issue or revoke diplomas |
 | `RPC_URL` | Blockchain node URL (Alchemy/Infura) | Quota abuse |
 | `MONGO_URL` | Database connection | Data read or deleted |
 
@@ -736,10 +829,12 @@ Security answers two questions:
 
 | Endpoint | Access |
 |---|---|
-| `POST /credentials` | Admin (`X-API-Key`) |
-| `GET /credentials` | Admin (`X-API-Key`) |
-| `POST /credentials/{id}/revoke` | Admin (`X-API-Key`) |
-| `GET /credentials?studentAddress=` | Public |
+| `POST /credentials` | Admin (API key or wallet session) |
+| `GET /credentials` | Admin (API key or wallet session) |
+| `POST /credentials/{id}/revoke` | Admin (API key or wallet session) |
+| `GET /issuer` | Admin (API key or wallet session) |
+| `GET /holders/{address}/credentials` | Public |
+| `GET /auth/nonce`, `POST /auth/login` | Public |
 | `GET /credentials/{id}` | Public |
 | `POST /verify` | Public |
 | `GET /health` | Public |
@@ -750,8 +845,12 @@ Security answers two questions:
 - **Validation:** every input is validated with Pydantic.
 - **CORS:** only the frontend's origin is allowed.
 - **Key compromise:** the contract owner can call `removeIssuer` to stop trusting the university's address.
+- **Wallet sign-in:** each message has a random nonce, expires after 5 minutes and works once, so a captured signature can't be replayed.
 
 ### Known limits (demo scope)
 
-- The API key is sent by the admin page, so it is visible in the browser. A production system would use real authentication (login + session tokens).
+- The API key is sent by the admin page, so it is visible in the browser. The wallet sign-in avoids this, but the API key is kept as a second way.
+- Wallet sessions are kept in memory: a backend restart signs everyone out, and it only works with one backend process.
+- `GET /holders/{address}/credentials` is public: anyone who knows a wallet address can see that it holds diplomas (not their content). A production system could ask the graduate to sign a message first.
+- One university per backend: the backend signs with a single key, so the wallet sign-in only accepts that university's wallet.
 - Diploma IDs are MongoDB ObjectIds, which are partly predictable. A production system would use random IDs (UUID) for public downloads.
